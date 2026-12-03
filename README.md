@@ -18,6 +18,8 @@ install step.
 [▶ Watch the 20-second demo](https://xiangbinzhuang.github.io/three-dossier/#film) ·
 [Download the silent MP4](media/three-dossier-demo.mp4)
 
+https://github.com/user-attachments/assets/5d6db569-ad46-4f05-99be-b7001af1a11d
+
 | Sample · assembled | Sample · exploded |
 |---|---|
 | [![Sample dossier in dark field](media/previews/sample.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) | [![Sample dossier, dark exploded view](media/previews/sample-exploded.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) |
@@ -65,8 +67,10 @@ The GitHub Pages workflow builds only the four public exhibits and copies the
 selected preview images and video; it does not publish the repository or other
 product slots. Set **Settings → Pages → Build and deployment → Source** to
 **GitHub Actions**, then push to `main` to build and deploy the gallery.
-The player uses `media/three-dossier-demo.mp4` from the same commit, so updating
-that file and pushing updates the video without a separate upload.
+The gallery player uses `media/three-dossier-demo.mp4` from the same commit, so
+updating that file and pushing updates the gallery video. The README's embedded
+player uses a separate GitHub attachment; updating it also requires uploading a
+new video and replacing its link.
 
 To build the same gallery locally, provide an empty output directory:
 
