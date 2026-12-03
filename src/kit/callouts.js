@@ -86,6 +86,11 @@ export function createCallouts({
           s: A.normals[i],
           f: A.facing,
         })).filter((o) => o.n);
+      } else if (A.kind === 'joint') {
+        /* 单个「活锚点」：直接用 rig 交出来的那个 Object3D，每帧取它当前的世界
+           位置。joints（复数）是「几选一」，建好就钉在原地；零件自己在动的
+           （滚球、伸缩臂）必须走这条单数分支。 */
+        a.obj = product.joints?.[A.index || 0] || null;
       } else if (A.kind === 'joints') {
         /* 球没有固定法线：左右各一颗，每帧挑离相机近的那颗 */
         a.prox = A.joints.map((oi) => {
@@ -210,9 +215,17 @@ export function createCallouts({
          消失（底色吃掉对比），所以暗场抬到 0.45。 */
       const op = inFront ? (back ? (kind === 'dark' ? 0.45 : 0.26) : 1) : 0;
 
+      /* 会自己动的锚点（曲面上的滚球）每圈都会横穿中线。直接按 x 换栏，标签
+         就会在左右两栏之间瞬移 —— 加一条 3% 的死区，只有明确越过去才换边。 */
+      const dead = W * 0.03;
+      const side = x < W * 0.5 - dead ? true
+        : x > W * 0.5 + dead ? false
+          : (a._left !== undefined ? a._left : x < W * 0.5);
+      a._left = side;
+
       rows.push({
         a, x, y, op, back,
-        left: x < W * 0.5,
+        left: side,
         want: clamp(y + a.dy * (mob ? 0.55 : 1), topL, botL),
       });
     }

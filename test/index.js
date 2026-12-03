@@ -12,4 +12,10 @@
  * import 的副作用就是执行 —— `node:test` 会自动注册并运行它们。
  */
 import './objrig.test.js';
+import './explode.test.js';
+import './look.test.js';
 import './make-slot.test.js';
+import './mobius.test.js';
+import './klein.test.js';
+import './boy-surface.test.js';
+import './build-guard.test.js';

@@ -42,9 +42,11 @@ const dom = {
   canvas: one('#gl'),
   mast: one('#mast'),
   controls: one('#controls'),
+  bottom: one('#bottom'),
   views: one('#views'),
   modes: one('#modes'),
   envsw: one('#envsw'),
+  actions: one('#actions'),
   btnExplode: one('#btn-explode'),
   btnCallouts: one('#btn-callouts'),
   play: one('#play'),
@@ -90,7 +92,7 @@ rig.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
 stage.spin.add(rig.root);
 
 /* ── kit 实例 ────────────────────────────────────────────────────────── */
-const look = createLook({ root: rig.root });
+const look = createLook({ root: rig.root, opts: productCfg.look });
 const framing = createFraming({ bounds: B, camera: stage.camera, layout, cfg: productCfg.framing });
 
 /* orbit 与 explode 互相引用（缩放上限要看拆解进度、拆解要改相机目标），
@@ -147,15 +149,22 @@ const callouts = createCallouts({
 
 const hud = createHud({ cfg: productCfg.hud, dom });
 
-/* 产品专属运行时（面罩波纹这类）。返回 { tick(dt) }，可以不实现。 */
-const extra = productCfg.init?.({ product: rig, stage, THREE });
+/* 产品专属运行时（面罩波纹、参数曲面上的滚球这类）。
+   返回 { tick(dt, t), act(id) }，两个都可以不实现。 */
+const extra = productCfg.init?.({
+  product: rig, stage, THREE, runtime: rt, explode: ex, look, dom,
+});
 
 const loop = createLoop({
   stage, orbit, explode: ex, callouts, hud,
   clock: productCfg.clock,
   runtime: rt,
-  onTick: (dt) => extra?.tick?.(dt),
+  onTick: (dt, t) => extra?.tick?.(dt, t),
 });
+
+/* 槽可以在 clock.start 指定一个起始相位（0..1）：有些槽的 0 相位恰是最没有说服力
+   的那一帧（悬链面像一只灯罩），一打开就该停在半途。 */
+if (productCfg.clock?.start) loop.seek(productCfg.clock.start * loop.DUR);
 
 /* ── 动作 ────────────────────────────────────────────────────────────── */
 function setMode(m) {
@@ -206,8 +215,13 @@ function resize() {
     oy = (layout.head + layout.dock) / 2 - h / 2;
     ox = 0;                       // 窄屏没有左栏要让位，水平居中
   } else {
+    /* 桌面：左侧标题块只占左上角，真正会压住产品的是底部那排仪表卡。
+       先量出卡片的上沿，再按 framing.deskLift 把取景窗往「顶边 → 卡片上沿」
+       这条带子的中心挪（0 = 不动，1 = 完全居中）。 */
+    const bottom = dom.bottom?.getBoundingClientRect();
     layout.head = 0;
-    layout.dock = h;
+    layout.dock = bottom?.height ? Math.min(h, bottom.top) : h;   // 没有卡片 = 不抬
+    oy = -(h - layout.dock) * 0.5 * framing.opts.deskLift;
   }
   // 产品居中偏右一点点：左侧留给标题块（桌面）
   stage.camera.setViewOffset(w, h, -ox, -oy, w, h);
@@ -239,6 +253,21 @@ dom.modes.addEventListener('click', (e) => {
     return;
   }
   setMode(m);
+});
+
+/* 槽自带的动作按钮（数学展品才有：剪开、重构这类）。按钮写在 index.html 的
+   #actions 里，id 通过 config.actions 声明 —— 文案属于版面，不由 JS 生成。 */
+function setAction(id) {
+  rt.action = id;
+  if (dom.actions) {
+    all('[data-action]', dom.actions).forEach((b) => b.classList.toggle('on', b.dataset.action === id));
+  }
+  extra?.act?.(id);
+  return id;
+}
+dom.actions?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-action]');
+  if (b) setAction(b.dataset.action);
 });
 
 dom.btnExplode.addEventListener('click', () => ex.set(!rt.explode));
@@ -290,6 +319,7 @@ const QA = {
   pause: () => setPlaying(false),
   play: () => setPlaying(true),
   setMode,
+  act: setAction,
   setLabels,
   setEnv,
   get env() { return theme.kind; },
@@ -320,6 +350,9 @@ const QA = {
   THREE, scene: stage.scene, camera: stage.camera, renderer,
   product: rig, anchors: callouts.anchors, camDir: callouts.camDir,
   layout, orbit, explode: ex, theme, look, hud,
+  /* init() 交回来的那一份原样挂出来：槽自己的接口（act / twist / …）不必再在
+     main.js 里各写一个转发，截图脚本按名字拿就行 */
+  extra,
 };
 window[productCfg.qaGlobal || 'DOSSIER'] = QA;
 window.DOSSIER = QA;

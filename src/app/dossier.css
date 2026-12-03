@@ -123,6 +123,32 @@ body[data-env="dark"]::before{
 #status b{font-weight:600;letter-spacing:.12em;font-size:8.5px}
 #status small{display:block;color:var(--mute);font-size:8px;letter-spacing:.1em;margin-top:2px}
 
+/* 槽自用的通用挂钩。规则写在这里而不是每个 index.html 各带一份，
+   是因为产物只内联 app 层这一张样式表；反过来，这里也不该出现
+   只有某个产品才说得通的规则 —— 名字要中性。 */
+/* .neg：读数越界 / 状态翻转时指示灯换成强调色（数学槽拿它表示法向取反） */
+#status .led.neg{background:var(--accent);box-shadow:0 0 0 2px rgba(223,90,30,.18)}
+/* .dom：卡片内整幅宽的小图，压过 #front svg 的 74×48 正视图尺寸 */
+#front svg.dom{width:100%;height:auto}
+/* .tri：三列按钮组（两列放不下三个档位时用） */
+.btn-grid.tri{grid-template-columns:repeat(3,minmax(0,1fr))}
+.btn-grid.tri .btn{justify-content:center;padding-left:4px;padding-right:4px}
+/* .chips：行内分段选择器，塞在规格表的 dd 里。数学槽用它切形状参数 ——
+   规格表里那一行的值本身就是控件，比在右侧控制簇里再开一张卡省一整行高度。 */
+.chips{display:inline-flex;gap:2px;vertical-align:baseline}
+.chip{
+  font:inherit;font-size:8.5px;letter-spacing:.08em;line-height:1;
+  color:var(--ink-2);background:var(--panel);border:1px solid var(--line);
+  min-width:17px;padding:2px 4px;cursor:pointer;font-variant-numeric:tabular-nums;
+  transition:background .12s,color .12s,border-color .12s;
+}
+.chip:hover{background:var(--hover);border-color:var(--faint);color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.on:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+/* .val-unit：紧跟分段选择器后面的「当前值」文字。压成 mute 色 + 拉开一点距离，
+   否则「3 ½ TURN」会被读成「3½ TURN」。 */
+#specs .val-unit{color:var(--mute);font-size:8.5px;letter-spacing:.1em;margin-left:6px}
+
 /* ── 上中：正交轮廓 ────────────────────────────────────────────────── */
 
 /* ── 右上：内部剖分 ────────────────────────────────────────────────── */
@@ -281,8 +307,10 @@ body.m #controls .hd .n{font-size:6.5px;padding:0 2px}
    360 px 小屏上按钮只有 74 px，「DARK FIELD」在 7.8px + .05em 下要 48 px、可用 45 px 会截断；
    降到 7.5px + .02em 后文字约 44.7 px、可用 47 px。再小就没法读了。 */
 body.m .btn{font-size:7.5px;letter-spacing:.02em;padding:8px 4px;min-height:30px;gap:5px}
+body.m .chip{font-size:7.5px;min-width:15px;padding:2px 3px}
 body.m .btn .k{display:none}
 body.m .btn-grid{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.m .btn-grid.tri{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 
 /* 标注缩一号：手机上产品只有 330 px 宽，8.5 px 的那套会盖掉小半个零件 */
 body.m .callout .no{font-size:6px;margin-right:3px}

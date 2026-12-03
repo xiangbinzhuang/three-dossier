@@ -14,8 +14,12 @@ export function createFraming({ bounds, camera, layout, cfg = {} }) {
     exK: 0.68,
     maxPush: 2.0,
     /* BASE_TY = 相机看向的 y。调小等于把镜头往产品下方压，产品在画面里就上浮。
-       桌面端底部有仪表栏挡住了一部分，所以把产品整体上抬一点。 */
+       注意它是世界坐标：换一个尺寸差很多的产品就失准了。整幅画面上抬请优先用
+       deskLift（像素口径，见 main.js 的 resize）。 */
     baseTY: -0.165,
+    /* 桌面端底部仪表栏会压住产品。取景窗按「顶边 → 面板上沿」这条带子算，
+       deskLift 是往上抬多少：0 = 不动，1 = 完全居中在那条带子里。 */
+    deskLift: 0,
     fill: {
       mobH: 0.60, mobW: 0.86,
       deskH: 0.52, deskHShort: 0.48, deskW: 0.44, deskWWide: 0.50,

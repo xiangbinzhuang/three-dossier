@@ -11,11 +11,16 @@ export function createHud({ cfg, dom }) {
   function drawLane() {
     const L = H.lane || {};
     const N = L.samples ?? 300, W = L.width ?? 600, base = L.base ?? 18;
+    /* `series` 是可选的真数据：返回 { a, b } 两条各 N+1 个点的数组，
+       取值 0..1（0 = 波形框顶沿）。数学展品拿它画曲率、扭转这类真实函数，
+       产品档案不给就退回下面那对合成正弦。 */
+    const ser = typeof L.series === 'function' ? L.series(N) : null;
+    const map = (x) => 4 + x * 18;
     const pts1 = [], pts2 = [];
     for (let i = 0; i <= N; i++) {
       const u = i / N;
-      const a = base - (Math.sin(u * 7.1 + 0.4) * 4.2 + Math.sin(u * 17.3) * 1.6 + Math.sin(u * 31.7) * 0.9) - 2;
-      const b = base - (Math.sin(u * 4.3 + 2.1) * 3.1 + Math.sin(u * 11.9) * 1.2) - 6;
+      const a = ser ? map(ser.a[i]) : base - (Math.sin(u * 7.1 + 0.4) * 4.2 + Math.sin(u * 17.3) * 1.6 + Math.sin(u * 31.7) * 0.9) - 2;
+      const b = ser ? map(ser.b[i]) : base - (Math.sin(u * 4.3 + 2.1) * 3.1 + Math.sin(u * 11.9) * 1.2) - 6;
       pts1.push(`${i ? 'L' : 'M'}${(u * W).toFixed(1)} ${a.toFixed(1)}`);
       pts2.push(`${i ? 'L' : 'M'}${(u * W).toFixed(1)} ${b.toFixed(1)}`);
     }

@@ -4,8 +4,6 @@ A single-file, interactive 3D product dossier page: a turntable stage, an explod
 assembly view, projected callouts, paper/dark themes, and separate desktop and mobile
 layouts — built down to one self-contained HTML file.
 
-![Sample dossier](qa/states/final-hero.jpg)
-
 Open `examples/sample/dossier.html` in a browser. No server, no network access, no
 install step.
 
@@ -16,13 +14,17 @@ install step.
 | Requirements | To view: nothing — open the HTML. To build: Node ≥ 18. The output itself has zero runtime dependencies |
 | Engine | three.js r186 (MIT) |
 
-| Clay | X-ray |
-|---|---|
-| ![clay](qa/states/final-clay.jpg) | ![xray](qa/states/final-xray.jpg) |
+[Explore the interactive gallery](https://xiangbinzhuang.github.io/three-dossier/) ·
+[▶ Watch the 20-second demo](https://xiangbinzhuang.github.io/three-dossier/#film) ·
+[Download the silent MP4](media/three-dossier-demo.mp4)
 
-| Exploded | Dark field |
+| Sample · assembled | Sample · exploded |
 |---|---|
-| ![explode](qa/states/final-explode.jpg) | ![dark](qa/states/final-dark.jpg) |
+| [![Sample dossier in dark field](media/previews/sample.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) | [![Sample dossier, dark exploded view](media/previews/sample-exploded.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) |
+
+| Möbius band | Klein bottle | Boy's surface |
+|---|---|---|
+| [![Möbius band in dark field](media/previews/mobius-band.jpg)](https://xiangbinzhuang.github.io/three-dossier/mobius-band/) | [![Klein bottle in dark field](media/previews/klein-bottle.jpg)](https://xiangbinzhuang.github.io/three-dossier/klein/) | [![Boy's surface in dark field](media/previews/boy-surface.jpg)](https://xiangbinzhuang.github.io/three-dossier/boy-surface/) |
 
 ## Run it in 30 seconds
 
@@ -57,6 +59,25 @@ which is gitignored — they never overwrite the committed artifact.
 A fresh build reproduces the committed artifact byte for byte, so a clone that has
 not been built yet is already usable.
 
+### Publish the showcase
+
+The GitHub Pages workflow builds only the four public exhibits and copies the
+selected preview images and video; it does not publish the repository or other
+product slots. Set **Settings → Pages → Build and deployment → Source** to
+**GitHub Actions**, then push to `main` to build and deploy the gallery.
+The player uses `media/three-dossier-demo.mp4` from the same commit, so updating
+that file and pushing updates the video without a separate upload.
+
+To build the same gallery locally, provide an empty output directory:
+
+```bash
+node site/build.mjs --out /tmp/three-dossier-showcase
+```
+
+The gallery has multiple files; each exhibit inside it remains a self-contained HTML
+file. Serve the output directory with a static HTTP server to preview the gallery.
+Run its integration tests with `node --test site/showcase.test.js`.
+
 ## Swap in your own product
 
 The page has two layers. **kit** is the engine and knows nothing about any particular
@@ -66,20 +87,26 @@ product; **product** is a slot, one directory per product.
 src/kit/                engine: stage, camera, materials, explode, callouts,
                         theme, layout, HUD, main loop
 src/products/sample/    slot: config.js (behaviour) + rig.js (geometry)
+                        + optional index.html (per-product copy/layout)
 src/app/                assembly: main.js wiring + index.html shell + dossier.css
 ```
 
-Three things change when you add a product:
+Four things change when you add a product:
 
 1. Copy `src/products/sample/` to `src/products/<your-product>/`
 2. `rig.js` — `createRig()` returns `{ root, bounds, parts, joints, mat }`
 3. `config.js` — camera presets, callout anchors, explode offsets, HUD layer names
+4. `index.html` *(optional)* — the masthead copy and panel layout for this product
 
 Then build it, passing the slot name:
 
 ```bash
 npm run build -- --product <your-product>
 ```
+
+Without `--out`, the selected slot is written to
+`examples/<your-product>/dossier.html`. The default `npm run build` still writes
+the committed sample.
 
 **Do not edit the import in `src/app/main.js`.** That file imports the placeholder
 path `../products/slot/config.js`, which does not exist in the source tree — the
@@ -89,11 +116,197 @@ only the selected product is bundled; the others never reach the artifact.
 The kit does not change. The full field-by-field contract is in
 [docs/契约.md](docs/契约.md) — read that page first.
 
+#### Slots do not have to live in this repository
+
+A slot is just a directory with `config.js`, `rig.js` and whatever model files it
+imports. Nothing in it has to be reachable from `src/products/`, and for confidential
+work it should not be: a slot inside the repo can be added to git, and even an ignore
+rule can be defeated by `git add -f` or a fresh clone. A slot outside the work tree is
+invisible to git entirely. Avoid `git push --mirror`: local refs can contain old
+snapshots even when the current branch does not.
+
+```bash
+npm run build -- --slots ../product-slots --product <name> --out ../product-slots/out/<name>.html
+```
+
+`--slots` is resolved against the repository root and defaults to `src/products`,
+so the public path behaves exactly as before. Point `--out` wherever you like too;
+the artifact is self-contained and opens from `file://`. `--watch` follows both
+`src/` and the slots directory, so editing a slot outside the repo rebuilds just as
+it does inside.
+
+Because the slot lives outside the repo, **no ignore rule names it** — keep it that
+way: put machine-specific paths and private slot names in `.git/info/exclude`, which
+is local to your clone and never distributed, and leave `.gitignore` for rules every
+contributor needs.
+
+The build enforces the other half of this. When `--slots` points outside the work tree
+and `--out` points inside it, the build **refuses to run** rather than writing an
+internal artifact into the repository, where an ignored output may not show up in
+`git status`:
+
+```
+拒绝构建：槽目录在仓库外（…/product-slots），产物却指向仓库内
+  …/dossier/examples/my-product/dossier.html
+内部产物请用 --out 指到仓库外（例如 …/product-slots/out）。
+确实要写进仓库加 --allow-in-repo。
+```
+
+`--allow-in-repo` is the explicit override. Slots inside `src/products/` are
+unaffected. The guard checks resolved paths (following symlinks), requires
+`--product` to be a single lowercase alphanumeric/hyphen name, and rejects a
+selected slot whose real directory escapes the `--slots` root.
+
 Copy (model numbers, specifications, panel headings) lives in `index.html`, not in
 `config.js`. That copy is a designed layout; it does not belong in strings assembled
-by JavaScript. **A new slot does not change it** — until you edit `index.html`, your
-page still says `SAMPLE` in the masthead, however good the model looks. This is the
-step people miss most often.
+by JavaScript. Without an `index.html` of its own a slot inherits `src/app/index.html`,
+so **the page still says `SAMPLE` in the masthead** however good the model looks. This
+is the step people miss most often.
+
+Drop an `index.html` into the slot directory and the build uses it instead — same
+shell, same `<link>` / `<script>` placeholders, different words. `src/app/index.html`
+stays the neutral fallback that `sample` ships.
+
+### When the product does not fit the defaults
+
+Its own `index.html` is the layout knob. The other is `look` in `config.js`: the kit's
+default materials are tuned for pale, matte geometry, so a dark casting, a mirror or a
+translucent shell overrides the clay colour and side-ness there rather than in the kit.
+
+### The other end: a Möbius band that is actually computed
+
+`src/products/mobius-band/` is the same dossier format pointed at something that is
+not a product at all. There is no CAD file and no product data — the exhibit *is*
+the parameterisation:
+
+$$P(u,v) = \big((R + v\cos\tfrac{nu}{2})\cos u,\ (R + v\cos\tfrac{nu}{2})\sin u,\ v\sin\tfrac{nu}{2}\big),\quad n \in \{1,2,3\}$$
+
+`n` is the only shape parameter in the slot: half-twists. `n = 1` is the Möbius band,
+`n = 2` is a full twist (topologically an annulus), `n = 3` twists one and a half
+times. The `TWIST` row in the spec table is itself the control.
+
+```bash
+npm run build -- --product mobius-band --out examples/mobius-band/dossier.html
+open examples/mobius-band/dossier.html
+```
+
+`n = 2`: same camera, same code path, different topology — two boundaries, two sides,
+orientable; and the ball's `N·N₀` readout stays at `+1.00` where `n = 1` swings to
+`−1.00`.
+
+Everything on the page is derived from that formula, not modelled by hand:
+
+- **One edge.** For odd `n` the boundary is `{P(u,w) : u ∈ [0,4π)}` — a single closed
+  curve that goes round twice. Sweep the outer edge once more on the "other side" and
+  you retrace the same curve, which is what you see. For even `n` the same sweep closes
+  in `2π` and there are two of them.
+- **It is a solid, not a sheet.** The band is extruded from a stadium profile: two flat
+  faces plus a fillet of radius = half-thickness on each long edge. The profile is C¹,
+  so the polished-metal rim is one continuous specular band with no crease — and because
+  the profile is swept and welded in `u`, there is no seam to join, which is where a
+  hand-drawn edge tube goes wrong at `u = 2π`.
+- **The ball flips — or does not.** It rolls along `v(u) = v_c + v_h·cos(k u)` with
+  `k = ½` for odd `n` and `k = 1` for even `n`. Either way `u = 2π` brings it back to
+  the point it started from (ball centres at `u = 0` and `u = 2π` differ by exactly
+  `2r`); after that the two cases part company. Odd `n`: the analytic normal
+  `∂u × ∂v` has reversed, the ball is now on the *other face*, and `N·N₀` swings to
+  `−1.00`. Even `n`: the normal is unchanged, `N·N₀` stays `+1.00`, and the readout
+  that was the proof of non-orientability becomes the control group.
+- **Roll without slipping.** `ω = (n × V)/r`; multiplied by `dt` the `dt` cancels, so
+  the total rotation is `(n × ΔC)/r` — a pure function of the phase, integrated from
+  0 each time. Scrubbing the timeline is exact, and the ball's printed meridians show
+  the accumulated spin.
+- **The cut experiments are recomputed, not swapped.** `CUT ½` rebuilds the same
+  surface with `u ∈ [0,4π)`, which for odd `n` is a band twice as long with four
+  half-twists (for even `n` the surface is `2π`-periodic, so it closes in one lap and
+  the extra lap would only paint the same faces twice). `CUT ⅓` gives a narrow Möbius
+  band *plus* a double-length band that is interlocked with it — the outer third only
+  closes up after two laps, and the double cover `P(u+2π,v) = P(u,−v)` is exactly what
+  lets that be animated continuously instead of faked with a model swap. On `n = 2` the
+  same two buttons split the strip into two and three *separate* bands: the magic is the
+  parity of `n`, not the button.
+- **Framing is measured, not guessed.** A ring this large runs into the bottom card row
+  on every desktop viewport, and the row's height depends on its content — so the slot
+  asks the engine to sit the product in the space *above* it (`framing.deskLift`)
+  rather than nudging a world-space look-at and re-tuning it per screen.
+
+Three things this slot exercises that the others do not, all now part of the contract
+(see [docs/契约.md](docs/契约.md)): `init()` gets `{runtime, explode, look, dom}` and
+returns `{tick(dt, t), act(id), twist(n)}` — `act` for the `#actions` buttons, `twist`
+for the `.chips` selector in the spec table; `tick` must be a pure function of `t` so
+`seek()` can place any frame (`tick(0, t)` means "recompute, do not integrate"); and
+derived topology numbers (`boundaries`, `sides`, `orientable`, `χ`) are computed from
+`n` by an exported `topology(n)` rather than written twice — once in the geometry and
+once in the HTML.
+
+### Klein bottle: the classical figure-8 immersion
+
+`src/products/klein/` models the Klein bottle as a smooth immersion in ℝ³. It has no
+embedding in three dimensions: the surface must pass through itself. The mesh uses the
+standard figure-8 parametrisation, not a pair of swept tubes:
+
+```text
+R = a + cos(u/2) sin(v) − sin(u/2) sin(2v)
+Z =     sin(u/2) sin(v) + cos(u/2) sin(2v)
+P(u,v) = (R cos u, R sin u, Z),  a = 2.6
+```
+
+```bash
+npm run build -- --product klein --out examples/klein/dossier.html
+open examples/klein/dossier.html
+```
+
+- **The topology is in the seam.** The identification is
+  `P(u + 2π, 2π − v) = P(u,v)`. The mesh duplicates the `u` seam, reverses the `v`
+  ordering at the join, and retains the analytic normals on both sides; those normals
+  are opposite at the same 3D points.
+- **Two exact features make the immersion legible.** `v = 0` and `v = π` trace the same
+  circle of radius `a`, where the two sheets intersect at a constant 53.13° angle.
+  At `u = 0`, the seam is the Gerono lemniscate `(a + sin v, 0, sin 2v)`.
+- **The rider is a topological test.** It travels once around the double curve, returns
+  to its starting point, and arrives with `N·N₀ = −1`. The loop is evaluated from its
+  phase, so seeking and pausing always produce the same state.
+- **No thickness or false refraction.** The surface is shaded as a layered, double-sided
+  glass-like film. It uses alpha blending rather than `transmission`, which would sample
+  the paper background and wash out the immersion.
+
+### Boy's surface: the projective plane immersed in ℝ³
+
+`src/products/boy-surface/` replaces the catenoid/helicoid animation with another
+classical non-orientable surface: Boy's surface, an immersion of the real projective
+plane in ℝ³. The Bryant–Kusner map takes the unit disk to the surface:
+
+```text
+g₁ = −3/2 Im[ w(1−w⁴) / (w⁶ + √5 w³ − 1) ]
+g₂ = −3/2 Re[ w(1+w⁴) / (w⁶ + √5 w³ − 1) ]
+g₃ =    Im[ (1+w⁶) / (w⁶ + √5 w³ − 1) ] − 1/2
+P(w) = (g₁,g₂,g₃) / (g₁² + g₂² + g₃²),  |w| ≤ 1
+```
+
+Boy's surface is a classic immersion of the real projective plane, discovered by Werner
+Boy in 1901 while investigating Hilbert's question about immersing it in 3D. It is useful
+as a visual example of non-orientability, self-intersection, and the difference between
+an immersion and an embedding; it is also used as a halfway model for sphere eversion.
+The compact Boy surface itself is **not** minimal in ℝ³. Inverting the Bryant–Kusner
+parametrisation at its triple point instead produces a complete minimal surface with
+three ends. See [Wolfram MathWorld](https://mathworld.wolfram.com/BoySurface.html) and
+[Boy's surface](https://en.wikipedia.org/wiki/Boy%27s_surface).
+
+```bash
+npm run build -- --product boy-surface --out examples/boy-surface/dossier.html
+open examples/boy-surface/dossier.html
+```
+
+- **The disk boundary is identified antipodally.** `P(e^{iv}) = P(e^{i(v+π)})`, while
+  the analytic normals reverse. The boundary vertices therefore remain separate in the
+  polar mesh; welding them would erase the non-orientable seam.
+- **The rider makes the reversal visible.** It travels half the parameter rim, closes at
+  the same 3D point, and reaches the opposite normal. The surface also has three-fold
+  rotational symmetry and a triple point where three parameter preimages coincide.
+- **Normals and lighting are explicit.** Vertex normals come from analytic derivatives.
+  The double-sided material uses an absolute diffuse-light dot product, patched through
+  Three.js's physical-lighting shader chunk; a missing chunk target throws instead of
+  silently changing the exhibit.
 
 ### The bundled product is a placeholder
 
@@ -112,6 +325,10 @@ stays self-contained: the page still makes zero network requests and still opens
 from a `file://` path.
 
 #### The short version
+
+The generator copies the OBJ into `src/products/`, so use it only for models that
+may live in the repository. For confidential models, create a slot outside the work
+tree and use the external `--slots` and `--out` paths described above.
 
 ```bash
 # 1. 生成产品槽（把你的 OBJ 指给它）

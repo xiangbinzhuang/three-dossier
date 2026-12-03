@@ -42,15 +42,21 @@ export function createLook({ root, opts = {} }) {
   function setEdges(v) { if (edgeLines) for (const l of edgeLines) l.visible = v; }
 
   const CLAY = new THREE.MeshStandardMaterial({ ...O.clay });
-  const orig = new Map();
+  /* 换拓扑时旧网格应能回收，缓存不能持有它们的强引用。 */
+  const orig = new WeakMap();
   root.traverse((o) => { if (o.isMesh) orig.set(o, o.material); });
+  let mode = 'shaded';
 
   /** @param {'shaded'|'clay'|'xray'} m */
   function setMode(m) {
+    mode = m;
     const xray = m === 'xray';
     if (xray) { buildEdges(); setEdges(true); } else setEdges(false);
     root.traverse((o) => {
       if (!o.isMesh) return;
+      /* 运行期新建的网格（参数曲面剪开后会整批换掉）还没进 orig ——
+         不补登就会在 SHADED 下拿到 undefined 材质，整块消失。 */
+      if (!orig.has(o)) orig.set(o, o.material);
       /* 关实体不能用 `visible = false`：three 的 projectObject 遇到 visible=false
          直接 return，整棵子树（含刚挂上去的边线）一起消失。改用 layers：
          实体扔到 layer 1（相机只看 0），边线留 0。 */
@@ -60,5 +66,21 @@ export function createLook({ root, opts = {} }) {
     return m;
   }
 
-  return { setMode, setEdges, EDGE_MAT, CLAY, orig, get edgeLines() { return edgeLines; } };
+  /** 几何在运行期被换掉时（参数曲面剪开、重构），缓存的边线全是旧模型的坐标。
+   *  丢掉重建即可 —— 当前模式由 refresh() 重新贴一遍。 */
+  function invalidateEdges() {
+    if (!edgeLines) return;
+    for (const l of edgeLines) { l.geometry.dispose(); l.removeFromParent(); }
+    edgeLines = null;
+  }
+
+  /** 重新贴一遍当前模式：新网格、新 layer、新边线都靠它归位。 */
+  function refresh() { return setMode(mode); }
+
+  return {
+    setMode, setEdges, invalidateEdges, refresh,
+    EDGE_MAT, CLAY, orig,
+    get mode() { return mode; },
+    get edgeLines() { return edgeLines; },
+  };
 }

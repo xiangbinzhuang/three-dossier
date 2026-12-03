@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1016">
+  <meta name="description" content="Explore interactive 3D product and mathematical exhibits built with three-dossier.">
+  <title>three-dossier · Interactive 3D gallery</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f0f1ee;
+      background: #0b1016;
+      --muted: #a7b0b9;
+      --line: #303b47;
+      --accent: #ff8248;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 70% 0, #1d2b3a 0, #0b1016 46rem);
+    }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible, video:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .wrap { width: min(100% - 64px, 1360px); margin-inline: auto; }
+    .topbar {
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--accent);
+      transform: rotate(45deg);
+    }
+    .nav { display: flex; align-items: center; gap: 30px; color: var(--muted); font-size: 13px; }
+    .nav a:hover, .footer a:hover { color: #fff; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+      align-items: center;
+      gap: clamp(36px, 5vw, 84px);
+      padding: clamp(66px, 9vw, 130px) 0;
+    }
+    .eyebrow {
+      margin: 0;
+      color: var(--accent);
+      font: 700 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; display: inline-block; width: 22px; height: 1px; margin: 0 10px 4px 0; background: currentColor; }
+    h1 {
+      margin: 25px 0;
+      font-size: clamp(52px, 6.2vw, 96px);
+      line-height: .96;
+      font-weight: 650;
+      letter-spacing: -.055em;
+    }
+    h1 span { color: #aeb8bf; }
+    .intro {
+      max-width: 35ch;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(15px, 1.3vw, 18px);
+      line-height: 1.7;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 25px; margin-top: 34px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 20px;
+      min-height: 46px;
+      padding: 0 18px;
+      background: var(--accent);
+      color: #101318;
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .button:hover { background: #ffa16f; }
+    .text-link { color: #d3d9dc; font-size: 13px; }
+    .text-link:hover { color: #fff; }
+    .film { margin: 0; border: 1px solid var(--line); background: #101720; }
+    .film video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0b1016; }
+    .film-caption { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 18px 20px; }
+    .film-caption strong { display: block; margin-top: 5px; font-size: 15px; font-weight: 600; }
+    .film-meta { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      padding: 26px 0;
+      border-top: 1px solid var(--line);
+    }
+    .section-heading h2 { margin: 6px 0 0; font-size: clamp(30px, 4vw, 45px); letter-spacing: -.04em; font-weight: 600; }
+    .section-heading p:last-child { margin: 0 0 5px; color: var(--muted); font-size: 13px; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .card { display: block; border: 1px solid var(--line); background: #101720; transition: border-color .2s ease; }
+    .card:hover { border-color: var(--accent); }
+    .card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+    .card-copy { padding: 21px 23px 24px; }
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      color: var(--accent);
+      font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .card h3 { margin: 14px 0 7px; font-size: 22px; font-weight: 600; letter-spacing: -.025em; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 100px;
+      padding: 25px 0 35px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    @media (max-width: 760px) {
+      .wrap { width: min(100% - 36px, 560px); }
+      .topbar { min-height: 70px; }
+      .nav { gap: 18px; }
+      .nav a:first-child { display: none; }
+      .hero { grid-template-columns: 1fr; gap: 40px; padding: 70px 0 80px; }
+      .cards { grid-template-columns: 1fr; gap: 18px; }
+      .section-heading p:last-child { display: none; }
+      .footer { margin-top: 70px; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>three-dossier</a>
+      <nav class="nav" aria-label="Gallery navigation">
+        <a href="#film">Demo film</a>
+        <a href="#exhibits">Exhibits</a>
+        <a href="https://github.com/xiangbinzhuang/three-dossier">GitHub &nearr;</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Four interactive studies</p>
+          <h1>Take a<br><span>closer look.</span></h1>
+          <p class="intro">From a mechanical assembly to mathematical surfaces: explore objects, motion, and the ideas behind their shape.</p>
+          <div class="hero-actions">
+            <a class="button" href="#exhibits">Explore the collection <span aria-hidden="true">&darr;</span></a>
+            <a class="text-link" href="https://github.com/xiangbinzhuang/three-dossier">View the project &nearr;</a>
+          </div>
+        </div>
+        <figure class="film" id="film">
+          <video controls playsinline preload="metadata" poster="media/previews/sample-exploded.jpg">
+            <source src="media/three-dossier-demo.mp4" type="video/mp4">
+            Your browser cannot play this video. <a href="media/three-dossier-demo.mp4">Download the demo</a>.
+          </video>
+          <figcaption class="film-caption">
+            <div><p class="eyebrow">The showcase</p><strong>Four exhibits. Twenty seconds.</strong></div>
+            <span class="film-meta">00:20 / SILENT</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="exhibits" aria-labelledby="exhibits-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">The collection</p><h2 id="exhibits-title">Choose an exhibit.</h2></div>
+          <p>Drag to orbit · interact to explore</p>
+        </div>
+        <div class="cards">
+          <a class="card" href="sample/">
+            <img src="media/previews/sample.jpg" alt="" width="1440" height="900" loading="lazy">
+            <div class="card-copy">
+              <div class="card-meta"><span>01 / Product</span><span>Open exhibit &nearr;</span></div>
+              <h3>Sample assembly</h3>
+              <p>Take apart a modular mechanism and see how its pieces fit together.</p>
+            </div>
+          </a>
+          <a class="card" href="mobius-band/">
+            <img src="media/previews/mobius-band.jpg" alt="" width="1600" height="1000" loading="lazy">
+            <div class="card-copy">
+              <div class="card-meta"><span>02 / Topology</span><span>Open exhibit &nearr;</span></div>
+              <h3>Möbius band</h3>
+              <p>Follow a rolling ball across a surface with only one side.</p>
+            </div>
+          </a>
+          <a class="card" href="klein/">
+            <img src="media/previews/klein-bottle.jpg" alt="" width="1600" height="1000" loading="lazy">
+            <div class="card-copy">
+              <div class="card-meta"><span>03 / Topology</span><span>Open exhibit &nearr;</span></div>
+              <h3>Klein bottle</h3>
+              <p>Explore a self-intersecting immersion of a surface without a boundary.</p>
+            </div>
+          </a>
+          <a class="card" href="boy-surface/">
+            <img src="media/previews/boy-surface.jpg" alt="" width="1600" height="1000" loading="lazy">
+            <div class="card-copy">
+              <div class="card-meta"><span>04 / Topology</span><span>Open exhibit &nearr;</span></div>
+              <h3>Boy's surface</h3>
+              <p>Discover an immersion of the real projective plane in three dimensions.</p>
+            </div>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Each exhibit is a self-contained HTML file, built with three.js.</span>
+      <a href="https://github.com/xiangbinzhuang/three-dossier">Source on GitHub &nearr;</a>
+    </footer>
+  </div>
+</body>
+</html>

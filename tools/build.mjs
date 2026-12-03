@@ -17,14 +17,16 @@
  *   node tools/build.mjs --sourcemap     追加内联 sourcemap（调试用，产物会变大）
  *   node tools/build.mjs --watch         监听改文件重建（配合任意静态服务器预览）
  *   node tools/build.mjs --out path.html 指定输出
- *   node tools/build.mjs --product <name> 选产品槽（默认 sample）
+ *   node tools/build.mjs --product <name> 选产品槽（默认 sample，默认产物随槽名变化）
+ *   node tools/build.mjs --slots <dir>   到别的目录找产品槽（默认 src/products）
+ *   node tools/build.mjs --allow-in-repo 允许把仓库外槽的产物写回仓库（默认拒绝）
  *
  * 模型资源（.obj/.mtl/.gltf/.glb/.stl）也在构建期内联进产物，运行时零网络请求。
  */
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, realpath, lstat, readlink } from 'node:fs/promises';
 import { watch } from 'node:fs';
-import { dirname, resolve, join, extname } from 'node:path';
+import { dirname, resolve, join, extname, relative, isAbsolute, sep, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,14 +43,80 @@ const DEFAULT_PRODUCT = 'sample';
 
 /* 产品槽的占位路径。main.js 里写的是
    `import product from '../products/slot/config.js'`，
-   构建脚本把它重定向到 `src/products/<选中>/config.js`。
+   构建脚本把它重定向到 `<slots>/<选中>/config.js`。
    用重定向而不是在源码里写死产品名 ——
-   换产品不改源码，而且只有被选中的那一个产品模块进 bundle。 */
+   换产品不改源码，而且只有被选中的那一个产品模块进 bundle。
+
+   槽目录可以放在仓库外（--slots）：内部的、不能进版本库的产品资产
+   就该住在仓库外，git 连它们的存在都不知道，比 .gitignore 更彻底。 */
 const SLOT_SPECIFIER = '../products/slot/config.js';
+const SLOTS = resolve(ROOT, argOf('--slots', 'src/products'));
 
 const MIN = !has('--no-min');
-const OUT = resolve(ROOT, argOf('--out', 'examples/sample/dossier.html'));
 const PRODUCT = argOf('--product', DEFAULT_PRODUCT);
+
+if (!/^[a-z0-9][a-z0-9-]*$/.test(PRODUCT)) {
+  console.error('拒绝构建：产品名只能用小写字母、数字和连字符，且必须是单段槽名');
+  process.exit(1);
+}
+
+const OUT = resolve(ROOT, argOf('--out', join('examples', PRODUCT, 'dossier.html')));
+
+/** child 是否在 parent 目录之内（含 parent 本身）。 */
+function inside(child, parent) {
+  const rel = relative(parent, child);
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+}
+
+/** 把现存路径段解析到真实位置，并保留尚不存在的尾部路径段。 */
+async function canonicalPath(target) {
+  let current = resolve(target);
+  let missing = [];
+  let symlinks = 0;
+
+  while (true) {
+    try {
+      const stat = await lstat(current);
+      if (stat.isSymbolicLink()) {
+        if (++symlinks > 40) throw new Error(`路径符号链接层级过深：${target}`);
+        current = resolve(dirname(current), await readlink(current), ...missing);
+        missing = [];
+        continue;
+      }
+      return resolve(await realpath(current), ...missing);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      const parent = dirname(current);
+      if (parent === current) throw error;
+      missing.unshift(basename(current));
+      current = parent;
+    }
+  }
+}
+
+const REAL_ROOT = await canonicalPath(ROOT);
+const REAL_SLOTS = await canonicalPath(SLOTS);
+const REAL_OUT = await canonicalPath(OUT);
+
+/* 内部槽（--slots 指向仓库外）的产物不许落回仓库：
+   examples 下的 html 是被忽略的，落到那儿 git status 根本看不见 ——
+   产物会静悄悄躺在工作树里，直到某次 `git add -f` 或者打包整个目录才漏出去。
+   边界按真实路径判断，符号链接不能改变槽或产物的归属。 */
+if (!inside(REAL_SLOTS, REAL_ROOT) && inside(REAL_OUT, REAL_ROOT) && !has('--allow-in-repo')) {
+  console.error(
+    `拒绝构建：槽目录在仓库外（${REAL_SLOTS}），产物却指向仓库内\n` +
+    `  ${REAL_OUT}\n` +
+    `内部产物请用 --out 指到仓库外（例如 ${join(REAL_SLOTS, 'out')}）。\n` +
+    `确实要写进仓库加 --allow-in-repo。`
+  );
+  process.exit(1);
+}
+
+const PRODUCT_DIR = await canonicalPath(join(REAL_SLOTS, PRODUCT));
+if (!inside(PRODUCT_DIR, REAL_SLOTS)) {
+  console.error(`拒绝构建：产品槽 ${PRODUCT} 的真实路径超出槽目录（${REAL_SLOTS}）：${PRODUCT_DIR}`);
+  process.exit(1);
+}
 
 /* ── 模型资源内联 ───────────────────────────────────────────────────────
    产品槽可以 import 一个模型文件（`import model from './model.obj'`）。产物必须
@@ -91,12 +159,12 @@ function modelAssetsPlugin() {
 }
 
 /** esbuild 插件：把产品槽的占位路径重定向到选中的产品目录。 */
-function productSlotPlugin(product) {
+function productSlotPlugin(productDir) {
   return {
     name: 'product-slot',
     setup(build) {
       build.onResolve({ filter: /products\/slot\/config\.js$/ }, (args) => ({
-        path: resolve(ROOT, 'src/products', product, 'config.js'),
+        path: join(productDir, 'config.js'),
       }));
     },
   };
@@ -116,7 +184,10 @@ async function bundleJs() {
     legalComments: 'eof',
     write: false,
     logLevel: 'warning',
-    plugins: [productSlotPlugin(PRODUCT), modelAssetsPlugin()],
+    plugins: [productSlotPlugin(PRODUCT_DIR), modelAssetsPlugin()],
+    /* 槽目录默认在 src/products/ 下，此时 esbuild 从入口一路往上就能找到
+       node_modules。槽在仓库外（--slots）时那条链断了，直接告诉它去哪儿找。 */
+    nodePaths: [join(ROOT, 'node_modules')],
   });
   return res.outputFiles[0].text;
 }
@@ -150,11 +221,25 @@ async function projectNotice() {
   }
 }
 
+/* 槽可以自带一份 index.html 覆盖 app 层的文案/版式；
+   没有就退回 src/app/index.html（样张槽走这条路）。 */
+async function readHtml(productDir) {
+  const template = join(productDir, 'index.html');
+  try {
+    /* lstat 能区分缺失的模板和指向不存在文件的符号链接。 */
+    await lstat(template);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return readFile(join(ROOT, 'src/app/index.html'), 'utf8');
+  }
+  return readFile(template, 'utf8');
+}
+
 async function run() {
   const [js, css, html, notices, own] = await Promise.all([
     bundleJs(),
     readFile(join(ROOT, 'src/app/dossier.css'), 'utf8'),
-    readFile(join(ROOT, 'src/app/index.html'), 'utf8'),
+    readHtml(PRODUCT_DIR),
     thirdPartyNotices(),
     projectNotice(),
   ]);
@@ -190,11 +275,12 @@ async function run() {
 await run();
 
 if (has('--watch')) {
-  console.log('watching src/ …');
+  const targets = [join(REAL_ROOT, 'src'), REAL_SLOTS];
+  console.log(`watching ${targets.map((p) => p.replace(REAL_ROOT + '/', '')).join(' + ')} …`);
   let timer = null;
   const rebuild = () => {
     clearTimeout(timer);
     timer = setTimeout(() => run().catch((e) => console.error(e.message)), 120);
   };
-  watch(join(ROOT, 'src'), { recursive: true }, rebuild);
+  for (const dir of targets) watch(dir, { recursive: true }, rebuild);
 }

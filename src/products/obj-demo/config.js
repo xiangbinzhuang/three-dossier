@@ -11,7 +11,7 @@ import { createRig } from './rig.js';
 export default {
   name: 'OBJ-DEMO',
 
-  clock: { duration: 12, omega: 0.35 },   // 转台一圈 12 s，角速度 rad/s
+  clock: { duration: 12, omega: 0.35 },   // 时间轴周期（秒），转台角速度（rad/s）
 
   views: {
     hero: { yaw: 0.46, pitch: 0.11 },

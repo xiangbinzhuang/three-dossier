@@ -25,7 +25,7 @@ Node ≥ 18。构建只依赖 `three` 与 `esbuild`，产物本身零运行时�
 
 ```
 src/kit/                引擎。不认识任何产品。
-src/products/<产品>/     插槽。config.js（行为）+ rig.js（几何）
+src/products/<产品>/     插槽。config.js（行为）+ rig.js（几何）+ 可选 index.html（文案）
 src/app/                装配。main.js 接线 + index.html 骨架 + dossier.css 版式
 ```
 
@@ -46,17 +46,20 @@ npm run build -- --product obj-demo --out examples/my-product/dossier.html
 
 **用模型文件（OBJ）时**：模型必须按部件分组（`o` / `g`），
 否则爆炸图没有层可拆。构建期会把模型内联进产物，运行时零网络请求 ——
-但 MTL 引用的**贴图不会被内联**（会被浏览器去 fetch），用到贴图请在 `config` 的
-`materials` 里直接给材质参数。没有 MTL 时 `usemtl` 引用只会得到白色材质，不发请求。
+但 MTL 引用的**贴图不会被内联**（会被浏览器去 fetch），不要依赖 MTL 贴图；
+可在 `rig.js` 的 `materials` 参数里设置颜色等材质属性。没有 MTL 时 `usemtl`
+引用只会得到白色材质，不发请求。
 
-新槽用生成器起手，别手抄：
+可公开的模型可以用生成器起手：
 
 ```bash
 npm run make-slot -- path/to/model.obj slot-name
 npm run build -- --product slot-name --out examples/slot-name/dossier.html
 ```
 
-生成器会算好拆解方向、行程和标注锚点，你只改配色和文案。
+生成器会把模型复制到仓库内，并算好拆解方向、行程和标注锚点。产品文案应放在
+槽内的 `index.html`，可从 `src/app/index.html` 复制模板。私有模型不要用生成器；
+将槽和产物放在仓库外，见 [docs/契约.md](docs/契约.md)。
 手写也行 —— `src/products/obj-demo/` 就是手写的例子，但注意标注是按
 **模型的分组名**索引的，分组名对不上时标注会**静默消失**（不报错、只是看不见）。
 
@@ -73,8 +76,8 @@ npm run build
 - 桌面（1440×900）与手机（390×844、360×780）各看一遍
 - 控制台无报错，Network 面板**零外部请求**
 
-改了标注锚点或层法线的，还要把时间扫一个整圈（`DOSSIER.seek(t)`，`t` 从 0 到 12），
-确认标注始终跟着朝向观众的那一层走 —— 原因见 [docs/坑.md](docs/坑.md) 第 14 条。
+改了标注锚点或层法线的，还要让转台实际旋转完整一圈，确认标注始终跟着朝向观众
+的那一层走 —— 方法和原因见 [docs/坑.md](docs/坑.md) 第 14 条。
 
 ## 代码风格
 

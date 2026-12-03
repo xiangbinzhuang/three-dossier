@@ -287,7 +287,7 @@ import { createRig } from './rig.js';
 export default {
   name: '${slotName.toUpperCase()}',
 
-  clock: { duration: 12, omega: 0.35 },   // 转台一圈 12 s，角速度 rad/s
+  clock: { duration: 12, omega: 0.35 },   // 时间轴周期（秒），转台角速度（rad/s）
 
   views: {
     hero: { yaw: 0.46, pitch: 0.11 },
@@ -348,7 +348,7 @@ console.log('');
 console.log('下一步：');
 console.log(`  1. 改 src/products/${slotName}/rig.js 里的 materials（配色）`);
 console.log('  2. 改 config.js 里的 callouts 文案（label / zh）');
-console.log('  3. 改 src/app/index.html 里的刊头和规格文案');
+console.log(`  3. 复制 src/app/index.html 到 src/products/${slotName}/index.html，再修改刊头和规格文案`);
 console.log('     —— 这一步不做，页面标题仍然是 SAMPLE');
 console.log('  4. 构建并预览：');
 console.log(`     npm run build -- --product ${slotName} --out examples/${slotName}/dossier.html`);

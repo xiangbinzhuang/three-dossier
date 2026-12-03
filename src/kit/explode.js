@@ -47,8 +47,8 @@ export function createExplode({ product, framing, orbit, cfg = {}, onState, getS
     if (on) {
       /* 目标 yaw = 转台当前角 ⇒ 转盘正对镜头，走最短路径 */
       orbit.setTween({ yaw: wrapYaw(orbit.view.yaw, getSpinA?.() ?? 0), pitch: E.facePitch });
-      onState?.(true);
     }
+    onState?.(!!on);
     return !!on;
   }
 

@@ -26,7 +26,9 @@ export function createLoop({ stage, orbit, explode, callouts, hud, clock, runtim
       if (runtime.orbit) runtime.spinA = (runtime.spinA + dt * OMEGA) % TAU;
     }
     explode.update(dt);
-    onTick?.(dt);
+    /* 第二个参数是「当前时间」：槽里的仿真写成 t 的纯函数就能被拖时间轴、
+       被截图脚本复现，而不是攒着逐帧的 dt 一路漂移。 */
+    onTick?.(dt, runtime.t);
     orbit.update(dt);
   }
 
@@ -45,10 +47,12 @@ export function createLoop({ stage, orbit, explode, callouts, hud, clock, runtim
   }
   function stop() { running = false; cancelAnimationFrame(raf); }
 
-  /** 拖时间轴：把时间与转台角一起贴到位，然后立刻画一帧。 */
+  /** 拖时间轴：把时间与转台角一起贴到位，然后立刻画一帧。
+      dt 传 0 —— 仿真据此「只重算、不积分」，否则拖完时间轴球还停在上一个位置。 */
   function seek(t) {
     runtime.t = Math.max(0, Math.min(t, DUR));
     runtime.spinA = (runtime.t * OMEGA) % TAU;
+    onTick?.(0, runtime.t);
     renderFrame();
   }
 
