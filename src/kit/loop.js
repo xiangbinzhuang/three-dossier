@@ -5,24 +5,34 @@
  * `advance()`，就能得到和页面上逐帧完全一致的动画。如果渲染和推进揉在一起，
  * 录出来的运镜曲线跟肉眼看到的就不是同一个东西。
  */
-export function createLoop({ stage, orbit, explode, callouts, hud, clock, runtime, onTick }) {
+export function createLoop({ stage, orbit, explode, callouts, hud, clock, runtime, onTick, onRender }) {
   const { renderer, scene, spin, camera } = stage;
-  const DUR = clock.duration;
   const OMEGA = clock.omega;
   const TAU = Math.PI * 2;
+
+  function duration() {
+    const value = clock.duration;
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new RangeError('Clock duration must be a positive finite number');
+    }
+    return value;
+  }
+
+  duration();
 
   function renderFrame() {
     spin.rotation.y = runtime.spinA;
     orbit.apply();
     scene.updateMatrixWorld(true);
     callouts.update(runtime.labels);
-    hud.setTime(runtime.t, DUR);
+    hud.setTime(runtime.t, duration());
+    onRender?.();
     renderer.render(scene, camera);
   }
 
   function advance(dt) {
     if (runtime.playing) {
-      runtime.t = (runtime.t + dt) % DUR;
+      runtime.t = (runtime.t + dt) % duration();
       if (runtime.orbit) runtime.spinA = (runtime.spinA + dt * OMEGA) % TAU;
     }
     explode.update(dt);
@@ -50,11 +60,11 @@ export function createLoop({ stage, orbit, explode, callouts, hud, clock, runtim
   /** 拖时间轴：把时间与转台角一起贴到位，然后立刻画一帧。
       dt 传 0 —— 仿真据此「只重算、不积分」，否则拖完时间轴球还停在上一个位置。 */
   function seek(t) {
-    runtime.t = Math.max(0, Math.min(t, DUR));
+    runtime.t = Math.max(0, Math.min(t, duration()));
     runtime.spinA = (runtime.t * OMEGA) % TAU;
     onTick?.(0, runtime.t);
     renderFrame();
   }
 
-  return { advance, renderFrame, start, stop, seek, DUR, OMEGA };
+  return { advance, renderFrame, start, stop, seek, get DUR() { return duration(); }, OMEGA };
 }

@@ -9,15 +9,17 @@ import { clamp, lerp, easeIO, wrapYaw } from './util.js';
  *   goal —— 目标值，拖拽 / 滚轮 / 预设直接改这一层
  * 分两层是为了「松手后有惯性收敛」而不是硬跟手。
  */
-export function createOrbit({ camera, canvas, framing, presets, initial, onFreeze, getExK }) {
+export function createOrbit({ camera, canvas, framing, presets, initial, onFreeze, getExK, getExTarget, getSpinA }) {
   const view = {
     yaw: initial?.yaw ?? 0.46,
     pitch: initial?.pitch ?? 0.10,
-    dist: framing.fitDist(0),
+    dist: framing.auto ? 1 : framing.fitDist(0),
     tx: 0,
     ty: framing.baseTY,
+    tz: 0,
   };
   const goal = { ...view };
+  let referenceDist = 0;
 
   /** 预设是「相对产品的固定视角」，用的时候要加上当前转台角（见 setPreset）。 */
   function apply() {
@@ -25,9 +27,9 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
     camera.position.set(
       view.tx + view.dist * Math.sin(view.yaw) * cp,
       view.ty + view.dist * sp,
-      view.dist * Math.cos(view.yaw) * cp
+      view.tz + view.dist * Math.cos(view.yaw) * cp
     );
-    camera.lookAt(view.tx, view.ty, 0);
+    camera.lookAt(view.tx, view.ty, view.tz);
     camera.updateMatrixWorld();
   }
 
@@ -95,6 +97,11 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
     } else if (pointers.size === 0) {
       drag = null; pinch = null;
       canvas.classList.remove('dragging');
+      if (framing.auto && framing.ready) {
+        referenceDist = framing.fitDist(getExTarget?.() ?? 0, {
+          yaw: goal.yaw, pitch: goal.pitch, spinA: getSpinA?.() ?? 0,
+        });
+      }
     }
   };
   canvas.addEventListener('pointerup', liftPointer);
@@ -104,7 +111,7 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
      （产品糊满屏、标注字显得太小）或缩成一小坨。这两个值对应「产品占画面
      61% ~ 40%」，都在档案页该有的尺度里。 */
   const zoomLimit = () => {
-    const base = framing.fitDist(getExK ? getExK() : 0);
+    const base = framing.auto ? referenceDist : framing.fitDist(getExK ? getExK() : 0);
     return [base * 0.85, base * 1.30];
   };
   canvas.addEventListener('wheel', (e) => {
@@ -116,6 +123,29 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
   /* ── 预设补间 ──────────────────────────────────────────────────────── */
   let tween = null;
 
+  function reframe({
+    ex = getExTarget?.() ?? 0, yaw = goal.yaw, pitch = goal.pitch,
+    spinA = getSpinA?.() ?? 0, immediate = false, preserveZoom = true,
+  } = {}) {
+    if (!framing.auto) throw new Error('Automatic reframing is not enabled');
+    const previous = referenceDist;
+    const zoom = preserveZoom && previous ? goal.dist / previous : 1;
+    referenceDist = framing.fitDist(ex, { yaw, pitch, spinA });
+    goal.dist = referenceDist * zoom;
+    goal.tx = framing.center.x;
+    goal.ty = framing.baseTY + framing.tyPush * ex;
+    goal.tz = framing.center.z;
+    if (pinch && previous) pinch.dist *= referenceDist / previous;
+    if (immediate && !pointers.size) {
+      view.dist = goal.dist;
+      view.tx = goal.tx; view.ty = goal.ty; view.tz = goal.tz;
+    }
+    if (camera.far < goal.dist * 1.6 + 10) {
+      camera.far = goal.dist * 1.6 + 10;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   /** 切到某个预设。把当前转台角加进去 —— 转盘转到哪儿都能立刻对上；
    *  同时冻结转台：规格页要的是能停住看清楚，不是一直转。 */
   function setPreset(name, spinA) {
@@ -123,6 +153,7 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
     if (!p) return;
     const target = { yaw: wrapYaw(view.yaw, spinA + p.yaw), pitch: p.pitch };
     tween = { t: 0, from: { yaw: view.yaw, pitch: view.pitch }, to: target };
+    if (framing.auto) reframe({ ...target, spinA });
     onFreeze?.();
   }
 
@@ -130,7 +161,7 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
   function settle() {
     if (tween) { goal.yaw = tween.to.yaw; goal.pitch = tween.to.pitch; tween = null; }
     view.yaw = goal.yaw; view.pitch = goal.pitch;
-    view.dist = goal.dist; view.ty = goal.ty;
+    view.dist = goal.dist; view.tx = goal.tx; view.ty = goal.ty; view.tz = goal.tz;
   }
 
   /** 立即对准某个角度，不走补间（QA 的 setView 用）。 */
@@ -139,6 +170,7 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
     view.pitch = pitch;
     goal.yaw = view.yaw; goal.pitch = pitch;
     tween = null;
+    if (framing.auto) reframe({ yaw: goal.yaw, pitch, spinA, immediate: true });
   }
 
   /** 让 tween 直接结束到终点（当外部要立刻改 goal 时避免打架）。 */
@@ -165,12 +197,14 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
     view.yaw = lerp(view.yaw, goal.yaw, 1 - Math.pow(0.0015, dt));
     view.pitch = lerp(view.pitch, goal.pitch, 1 - Math.pow(0.0015, dt));
     view.dist = lerp(view.dist, goal.dist, 1 - Math.pow(0.004, dt));
+    view.tx = lerp(view.tx, goal.tx, 1 - Math.pow(0.004, dt));
     view.ty = lerp(view.ty, goal.ty, 1 - Math.pow(0.004, dt));
+    view.tz = lerp(view.tz, goal.tz, 1 - Math.pow(0.004, dt));
   }
 
   return {
     view, goal,
-    apply, update, setPreset, settle, jumpTo, setTween, flushTween, zoomLimit,
+    apply, update, setPreset, settle, jumpTo, setTween, flushTween, zoomLimit, reframe,
     get dragging() { return pointers.size > 0; },
     get tweening() { return !!tween; },
   };

@@ -1,7 +1,7 @@
 import { lighten, darken, merge } from './util.js';
 
 /**
- * 双主题：PAPER / DARK FIELD。
+ * 双主题：LIGHT（内部标识 paper）/ DARK。
  *
  * 暗场不是「把背景调暗」—— 那只让产品跟着一起黑掉，正是要避免的。
  * 这里同时改六样：环境贴图（深底 + 高对比 strip，在 stage 里）、直射光配比、
@@ -46,7 +46,7 @@ export function createTheme({ stage, look, opts = {}, onApply }) {
     rim.intensity = L.rim; bottom.intensity = L.bottom;
     hemi.intensity = L.hemi; hemi.color.setHex(L.hemiSky); hemi.groundColor.setHex(L.hemiGnd);
     ground.material.color.setHex(L.shadow); ground.material.opacity = L.shadowOp;
-    look.EDGE_MAT.color.setHex(L.edge); look.EDGE_MAT.opacity = L.edgeOp;
+    look.setEdgeStyle(L.edge, L.edgeOp);
 
     for (const d of dialMats) {
       /* 「浅」在纸面和暗场是**两个方向**，不能一条公式套过去。

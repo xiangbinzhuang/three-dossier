@@ -3,6 +3,9 @@
 A single-file, interactive 3D product dossier page: a turntable stage, an exploded
 assembly view, projected callouts, paper/dark themes, and separate desktop and mobile
 layouts — built down to one self-contained HTML file.
+Dark is the default environment; the LIGHT button switches to the paper theme.
+Use HIDE UI (the eye icon on mobile) to view the scene without panels, and SHOW UI
+to restore them.
 
 Open `examples/sample/dossier.html` in a browser. No server, no network access, no
 install step.
@@ -10,7 +13,7 @@ install step.
 | | |
 |---|---|
 | Interaction | Drag to orbit · wheel / **two-finger pinch** to zoom · three display modes (shaded / clay / x-ray) · explode and reset · callout toggle · paper and dark field · four camera presets |
-| Output | One HTML file with three.js, CSS and JS inlined (780 KB, 205 KB gzipped) |
+| Output | One HTML file with three.js, CSS and JS inlined (790 KB, 209 KB gzipped) |
 | Requirements | To view: nothing — open the HTML. To build: Node ≥ 18. The output itself has zero runtime dependencies |
 | Engine | three.js r186 (MIT) |
 
@@ -27,6 +30,18 @@ https://github.com/user-attachments/assets/5d6db569-ad46-4f05-99be-b7001af1a11d
 | Möbius band | Klein bottle | Boy's surface |
 |---|---|---|
 | [![Möbius band in dark field](media/previews/mobius-band.jpg)](https://xiangbinzhuang.github.io/three-dossier/mobius-band/) | [![Klein bottle in dark field](media/previews/klein-bottle.jpg)](https://xiangbinzhuang.github.io/three-dossier/klein/) | [![Boy's surface in dark field](media/previews/boy-surface.jpg)](https://xiangbinzhuang.github.io/three-dossier/boy-surface/) |
+
+| Double pendulum | Refraction and total internal reflection | Newton's cradle |
+|---|---|---|
+| [![Double pendulum in dark field](media/previews/double-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/double-pendulum/) | [![Refraction experiment in dark field](media/previews/refraction.jpg)](https://xiangbinzhuang.github.io/three-dossier/refraction/) | [![Newton's cradle in dark field](media/previews/newton-cradle.jpg)](https://xiangbinzhuang.github.io/three-dossier/newton-cradle/) |
+
+| Foucault pendulum | Gyroscope | Torus knot |
+|---|---|---|
+| [![Foucault pendulum in dark field](media/previews/foucault-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/foucault-pendulum/) | [![Gyroscope in dark field](media/previews/gyroscope.jpg)](https://xiangbinzhuang.github.io/three-dossier/gyroscope/) | [![Torus knot in dark field](media/previews/torus-knot.jpg)](https://xiangbinzhuang.github.io/three-dossier/torus-knot/) |
+
+| Chladni plate | Magnetic field |
+|---|---|
+| [![Chladni plate in dark field](media/previews/chladni.jpg)](https://xiangbinzhuang.github.io/three-dossier/chladni/) | [![Magnetic field workbench in dark field](media/previews/magnetic-field.jpg)](https://xiangbinzhuang.github.io/three-dossier/magnetic-field/) |
 
 ## Run it in 30 seconds
 
@@ -63,24 +78,148 @@ not been built yet is already usable.
 
 ### Publish the showcase
 
-The GitHub Pages workflow builds only the four public exhibits and copies the
+The GitHub Pages workflow builds only the twelve public exhibits and copies the
 selected preview images and video; it does not publish the repository or other
 product slots. Set **Settings → Pages → Build and deployment → Source** to
 **GitHub Actions**, then push to `main` to build and deploy the gallery.
 The gallery player uses `media/three-dossier-demo.mp4` from the same commit, so
-updating that file and pushing updates the gallery video. The README's embedded
+updating that file and pushing updates the gallery video. The current film shows
+the four original exhibits, not the later additions. The README's embedded
 player uses a separate GitHub attachment; updating it also requires uploading a
 new video and replacing its link.
 
 To build the same gallery locally, provide an empty output directory:
 
 ```bash
-node site/build.mjs --out /tmp/three-dossier-showcase
+node site/build.mjs --out examples/showcase
+open examples/showcase/index.html
 ```
 
-The gallery has multiple files; each exhibit inside it remains a self-contained HTML
-file. Serve the output directory with a static HTTP server to preview the gallery.
+The generated gallery opens directly from disk; its scene-only thumbnails link to all twelve exhibits.
+Those thumbnails are separate from the README previews, under `media/previews/*-scene.jpg`.
+Scene covers use a 1200 × 600 dark, shaded frame with the turntable paused at zero
+rotation. Every cover uses the same camera direction and lens: yaw -0.65 rad,
+elevation 0.52 rad, a 22-degree vertical field of view, and zero roll.
+Anchor the projected floor-ring ellipse at 50% across and 70% down, rather than
+centering each subject's silhouette. Fit the camera distance to the current
+visible pose and all three floor rings, not the full motion envelope; do not
+tweak angles per exhibit or stretch the images. Cover-only camera and staging
+adjustments must not change the interactive page's presets.
+Each exhibit remains a self-contained HTML file. The generated `examples/showcase/`
+directory is ignored by Git; choose an empty output directory when rebuilding.
 Run its integration tests with `node --test site/showcase.test.js`.
+
+### Foucault pendulum
+
+The single-wire pendulum swings above an Earth-fixed compass dial. Change latitude
+to compare clockwise northern precession, counter-clockwise southern precession,
+and no precession at the equator. The true rate and period use the sidereal day.
+PRECESSION GAIN amplifies only the Coriolis term, not the entire physical clock;
+the demo is not a uniform time-lapse. Use **1×** for the real small-angle model.
+The cyan trail is the bob's ground projection. Each 48-second loop re-releases
+the pendulum rather than pretending the motion is seamless.
+
+### Gyroscope
+
+A metal flywheel turns about a single fixed ball joint. Adjust the initial spin
+(600–2400 rpm) and tilt from the upward vertical (15°–70°). **RELEASE** starts with
+spin alone and produces nutation; **STEADY** supplies the exact slow-precession
+initial velocity to keep the tilt constant. **VECTORS** shows the directions of
+angular momentum and gravitational torque, not comparable magnitudes.
+
+The model is a frictionless heavy symmetric top with a uniform cylindrical
+flywheel; the shaft and trim are massless decoration. Only the visible spin
+marker is slowed to **1/20** to avoid aliasing; precession and nutation use real
+model time. The cyan trail follows the axis tip for eight seconds. Parameter
+changes restart the experiment without changing pause state; the 24-second
+timeline restarts the initial condition rather than claiming a seamless cycle.
+See the [model contract](docs/契约.md) and
+[UT Austin's gyroscopic precession derivation](https://farside.ph.utexas.edu/teaching/336k/lectures/node70.html).
+
+### Magnetic field
+
+A clamped bar magnet sits over a slotted clear observation plate, surrounded by
+eight supported compasses. **SINGLE / UNLIKE / LIKE** compares one magnet with two
+opposite- or like-facing poles. **FLIP** reverses the single magnet or the right
+magnet of a pair; **FACE GAP** changes the pair's end-face separation.
+**COMPASS PROBE** selects the gold-ringed instrument without restarting time.
+
+The static external field is a finite-bar approximation: each uniformly
+magnetized rectangular end face is integrated analytically, avoiding
+point-source artifacts near the poles.
+The surface sources are a mathematical equivalent, not real magnetic monopoles.
+Field values use relative units **a.u.**, not calibrated tesla; the model rejects
+queries inside a magnet. Cyan lines follow the calculated external field from
+N to S, with axial pole lines and observation seeds just above all eight compass
+faces. Lines that leave the observation volume are clipped, not bent artificially
+to close over the platform; return paths inside the magnets are not shown.
+Drawn line count is not a flux measurement. The geometry stays fixed while
+arrows move along it as direction cues, not particles or a field propagation speed.
+Their four-second illustrative cycle follows playback, pause, and deterministic seek.
+
+**RELEASE** restarts nonlinear, damped compass alignment with the horizontal
+component of the local field. The inertia/torque/damping scale is illustrative,
+not calibrated to a real instrument. Motion is precomputed with RK4 at 240 Hz
+and deterministically sampled; each 12-second loop explicitly re-releases the
+needles. Changing magnetic parameters restarts alignment but preserves pause.
+The magnets remain clamped: magnet-to-magnet forces, needle back-reaction,
+Earth's field, hardware magnetization, and induction are not simulated.
+See the [model contract](docs/契约.md) and
+[UT Austin's equivalent-source formulation](https://farside.ph.utexas.edu/teaching/jk1/Electromagnetism/node60.html).
+
+### Torus knot
+
+A smooth closed metal tube forms a trefoil (2 / 3), cinquefoil (2 / 5), or
+3 / 4 torus knot. Here **p** counts turns around the main ring and **q** around
+its tube cross-section; the two counts are coprime, so there is one closed path.
+The minimum crossing counts are 3, 5, and 8. Crossings in a flat projection
+remain separated in three-dimensional space.
+
+The orange point follows the curve at approximately constant arc speed over a
+24-second closed loop; it is a kinematic marker, not a rolling or gravity
+simulation. Lengths use normalized units **u**. **TORUS** shows a translucent
+reference surface with amber major and cyan minor loops without moving the
+camera. Changing the winding pair restarts the timeline while preserving pause
+state. See the [model contract](docs/契约.md) and
+[MathWorld's torus-knot reference](https://mathworld.wolfram.com/TorusKnot.html).
+
+### Chladni plate
+
+A brushed steel plate sits on a four-edge support frame above a brass pedestal.
+Choose mode pairs **1 / 3**, **2 / 4**, or **3 / 5**, and mix the two degenerate
+same-frequency modes to change their nodal pattern. The default **3 / 5** pair
+resonates at about **796.7 Hz** for the ideal 320 × 320 × 1 mm steel plate.
+Changing modal scale changes transport strength, not the resonance frequency.
+
+The plate uses the analytic Kirchhoff–Love solution for **four simply supported
+edges**, not the free-edged, centrally clamped plate often used in experiments.
+The pedestal supports the surrounding frame; it does not clamp the plate center.
+Two off-center voice-coil mechanisms illustrate the alternating inputs, with
+their contact pads following the plate at the actual excitation points.
+The input-force ratio targets the selected degenerate modal mixture; the display
+does not solve the electromagnetic circuit or transient forced response.
+
+Each 24-second experiment starts with **2 seconds of stationary, evenly spread
+sand**, then ramps excitation over **3 seconds**. Watch grains hop away from
+large-amplitude regions and settle near quiet nodal lines. Reference contours
+fade in only at **17–19 seconds**, so they do not look like preset grain tracks.
+The 4,800 grains use deterministic drift only during illustrative hops, not a
+full collision, friction, or fluid–grain simulation. Sand mass loading is ignored;
+weak excitation may not finish forming a pattern within one cycle.
+
+**MODE** is on by default, magnifying deflection **60×** without changing grain
+trajectories. **INSIDE** makes the steel plate transparent for teaching and omits
+the four fixed support arms, leaving the two moving excitation rods visible.
+Turning it off, or choosing **CLAY / X-RAY**, restores the complete support
+structure. This changes the display, not the physical steel-plate model.
+Plate oscillation and input waveforms are displayed at **1 Hz**, separately
+from the true resonance readout; no audio plays. Parameter changes restart the
+same initial sand distribution while preserving pause state. The timeline
+repeats the spreading experiment rather than claiming seamless motion.
+The brushed finishes, soft shadows, and contact-occlusion textures are local to
+this exhibit. The shared floor rings clear the base and participate in automatic
+framing. See the [model contract](docs/契约.md) and
+[thin-plate vibration reference](https://endaq.com/pages/thin-plate-vibration).
 
 ## Swap in your own product
 
@@ -209,6 +348,8 @@ Everything on the page is derived from that formula, not modelled by hand:
   so the polished-metal rim is one continuous specular band with no crease — and because
   the profile is swept and welded in `u`, there is no seam to join, which is where a
   hand-drawn edge tube goes wrong at `u = 2π`.
+- **Glass-like face, metal rim.** A translucent, lightly gridded face shares the Klein
+  glass finish while keeping the solid band's polished-metal edges.
 - **The ball flips — or does not.** It rolls along `v(u) = v_c + v_h·cos(k u)` with
   `k = ½` for odd `n` and `k = 1` for even `n`. Either way `u = 2π` brings it back to
   the point it started from (ball centres at `u = 0` and `u = 2π` differ by exactly
@@ -272,7 +413,8 @@ open examples/klein/dossier.html
   phase, so seeking and pausing always produce the same state.
 - **No thickness or false refraction.** The surface is shaded as a layered, double-sided
   glass-like film. It uses alpha blending rather than `transmission`, which would sample
-  the paper background and wash out the immersion.
+  the paper background and wash out the immersion. Clay mode also renders both sides,
+  so the non-orientable surface does not develop apparent gaps from backface culling.
 
 ### Boy's surface: the projective plane immersed in ℝ³
 
@@ -310,7 +452,78 @@ open examples/boy-surface/dossier.html
 - **Normals and lighting are explicit.** Vertex normals come from analytic derivatives.
   The double-sided material uses an absolute diffuse-light dot product, patched through
   Three.js's physical-lighting shader chunk; a missing chunk target throws instead of
-  silently changing the exhibit.
+  silently changing the exhibit. Its Klein-inspired glass finish is tuned for both
+  light and dark backgrounds.
+
+### Double pendulum: sensitive dependence
+
+`src/products/double-pendulum/` simulates two point masses on massless rigid rods,
+released from rest under gravity. It uses fourth-order Runge–Kutta integration
+at 240 steps per second and stores 60 samples per second for reproducible seeking;
+fractional frames are integrated from the preceding sample rather than interpolated.
+There is no friction or collision model.
+
+```bash
+npm run build -- --product double-pendulum
+open examples/double-pendulum/dossier.html
+```
+
+Adjust the first release angle and the small angular difference between the two
+simulations, or pause and restart them. The amber and cyan traces show the actual
+lower-bob paths; their separation is measured in the pendulum plane. The translucent
+cyan model represents an independent comparison run, not a second pendulum that
+collides with the metallic primary run. The two rods use a shared, offset pivot so
+they can rotate past each other and the fixed pivot without intersecting; the model
+and comparison are also separated in depth for display. All motion and distance
+calculations remain planar. A cyan dashed guide connects the comparison to the
+same pivot axis; it is a visual aid, not a physical part. Playback restarts from
+the initial conditions after 24 seconds rather than pretending the motion is periodic.
+
+### Refraction: a critical-angle experiment
+
+`src/products/refraction/` uses a semicircular optical block. The light source moves
+along a circular guide, entering the curved face normally and striking the flat
+glass–air interface at the selected angle. Arms attached to the guide post hold the
+block from behind, clear of the ray plane. Change the angle or the block's refractive
+index to follow the reflected and refracted paths; the presets choose angles on either
+side of the critical angle.
+
+```bash
+npm run build -- --product refraction
+open examples/refraction/dossier.html
+```
+
+Snell's law determines the outgoing direction; above `asin(1/n₁)` there is no
+transmitted ray. At the critical angle the transmitted direction is grazing.
+The reflected and transmitted percentages are unpolarized Fresnel power ratios at
+the flat interface, assuming no absorption and ignoring reflection at the entry face.
+The visible rays and slowed pulses are illustrative; pulse motion preserves the
+relative speed `v ∝ 1/n` but is not shown at real light speed.
+
+### Newton's cradle: idealized impact transfer
+
+`src/products/newton-cradle/` models five equal masses on massless, taut strings.
+Release one, two, or three together and adjust the initial angle from 10° to 45°.
+The nonlinear pendulum motion is integrated with RK4; its angle-dependent period
+determines the timeline, so four complete cycles loop without a discontinuity.
+The amber and cyan curves show the horizontal displacements of the left and right
+end balls; the balls themselves are all metallic. Rear supports and cantilevered
+rails hold the two strings per ball without uprights blocking the front. Under the
+point-mass approximation, symmetric string tensions cancel out of the swing plane
+and their resultant points toward the midpoint of the anchors; ball spin and
+attachment torques are not simulated.
+
+```bash
+npm run build -- --product newton-cradle
+open examples/newton-cradle/dossier.html
+```
+
+Impacts follow a **prescribed ideal rule**: the same number of balls immediately
+leave the other side, preserving horizontal momentum and energy at the impact.
+For three balls, the middle ball continues through the transfer. Real contacts
+take time and involve deformation and compression waves; the exhibit does not
+simulate those effects, friction, or energy loss. Momentum and energy conservation
+alone do not uniquely determine a real simultaneous multi-ball collision.
 
 ### The bundled product is a placeholder
 
@@ -437,8 +650,8 @@ that ships as a folder of assets asks the recipient to start a server, deal with
 cross-origin rules, and worry about paths. A single file opens on double-click and
 survives being passed around.
 
-The cost is the first-paint payload: the whole of three.js ships inline. 780 KB
-uncompressed is fine for a page like this; gzipped it is 205 KB, comparable to one
+The cost is the first-paint payload: the whole of three.js ships inline. 788 KB
+uncompressed is fine for a page like this; gzipped it is 208 KB, comparable to one
 large image.
 
 ## Using it as a skill

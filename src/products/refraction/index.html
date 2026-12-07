@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>REFRACTION · LIGHT STUDY</title>
+<link rel="stylesheet" href="./dossier.css">
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>PHYSICS / GEOMETRICAL OPTICS · 03</span></div>
+    <h1 class="full-name">LIGHT<br>REFRACTION</h1>
+    <div class="sub">折射与全反射 · A STUDY OF LIGHT</div>
+    <div class="legend" title="青色线条是光路示意；移动光点为减速动画，不代表实际传播速度">
+      <span><i style="background:#39b9d1"></i>青色 · 光路示意</span>
+      <span>T · 透射率</span>
+    </div>
+    <dl id="specs">
+      <dt>STATE</dt><dd title="T 是透过平面的功率比例"><span id="opt-state" aria-live="polite">REFRACTION</span> · <span id="opt-top-transmission">91.4%</span> T</dd>
+      <dt>CRITICAL</dt><dd id="opt-critical">41.8103°</dd>
+      <dt>REFRACT θ₂</dt><dd id="opt-top-refracted">59.4°</dd>
+      <dt>ENTRY</dt><dd>CURVED FACE · NORMAL</dd>
+      <dt>INTERFACE</dt><dd>GLASS → AIR</dd>
+      <dt>OUTSIDE n₂</dt><dd>1.00</dd>
+      <dt>POWER</dt><dd>UNPOLARIZED FRESNEL</dd>
+      <dt>DISPLAY</dt><dd>RAY PULSE · SLOWED</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b>REFRACTION · RUNNING</b><small>FLAT INTERFACE <span id="opt-readout">REFRACTION</span></small></div>
+    </div>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">THE EXPERIMENT</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M29 9 A21 21 0 0 0 29 51 Z" fill="none" stroke="var(--ink)" stroke-width="1"/>
+        <path d="M5 30 H56" fill="none" stroke="var(--mute)" stroke-width=".7" stroke-dasharray="2 2"/>
+        <path d="M12 17 29 30 39 48" fill="none" stroke="#71d9e8" stroke-width="1.5"/>
+        <path d="M29 30 12 43" fill="none" stroke="#71d9e8" stroke-width=".7" opacity=".5"/>
+        <circle cx="29" cy="30" r="2" fill="var(--accent)"/>
+      </svg>
+      <ul class="sec-list">
+        <li><b>01</b><span>CURVED ENTRY · NORMAL</span></li>
+        <li><b>02</b><span>GLASS TO AIR</span></li>
+        <li><b>03</b><span>SNELL'S LAW</span></li>
+        <li><b>04</b><span>CRITICAL ANGLE</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta"><span>n₁ &gt; n₂</span><span>θ MEASURED FROM NORMAL</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">EXPERIMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="actions">
+        <button class="btn on" data-action="refract" aria-pressed="true" title="将角度设置在临界角以下"><span class="tx">REFRACT</span></button>
+        <button class="btn" data-action="total" aria-pressed="false" title="将角度设置在临界角以上"><span class="tx">TOTAL</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t">RAY PARAMETERS</span><span class="fill"></span>
+        <button class="chip parameter-reset" id="opt-reset" title="恢复默认光学参数" aria-label="恢复默认光学参数">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="opt-angle">
+          <span>INCIDENT θ₁</span><output id="opt-angle-value" for="opt-angle">35.0°</output>
+          <input id="opt-angle" type="range" min="0" max="80" step="0.1" value="35" aria-label="平面入射角">
+        </label>
+        <label class="parameter" for="opt-index">
+          <span>GLASS INDEX n₁</span><output id="opt-index-value" for="opt-index">1.50</output>
+          <input id="opt-index" type="range" min="1.1" max="1.8" step="0.01" value="1.5" aria-label="玻璃折射率">
+        </label>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">LIVE READOUT</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>INCIDENT θ₁</span><b id="opt-incident">35.0°</b></li>
+        <li><span>REFRACTED θ₂</span><b id="opt-refracted">59.4°</b></li>
+        <li><span>CRITICAL θc</span><b id="opt-critical-readout">41.8103°</b></li>
+        <li><span>GLASS INDEX n₁</span><b id="opt-index-readout">1.50</b></li>
+      </ul>
+    </div>
+
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">FRESNEL POWER · FLAT INTERFACE</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>REFLECTED</span><b id="opt-reflectance">8.6%</b></div>
+        <div class="cell"><span>TRANSMITTED</span><b id="opt-transmittance">91.4%</b></div>
+        <div class="cell"><span>MEDIUM</span><b>GLASS / AIR</b></div>
+        <div class="cell"><span>PULSE</span><b>SLOWED</b></div>
+      </div>
+      <div id="lane" title="拖动以回放光点动画">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="#ff9a5c" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放 / 暂停（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 0.5 L7 4 L1 7.5 Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 0.5 h2 v7 h-2 Z M5 0.5 h2 v7 h-2 Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:12</span>
+        <span class="transport-note" style="color:var(--mute)">ILLUSTRATIVE PULSE</span>
+      </div>
+    </div>
+
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>FLAT INTERFACE</span><b>GLASS → AIR</b></li>
+        <li><span>POLARIZATION</span><b>AVERAGED</b></li>
+        <li><span>ENTRY LOSS</span><b>IGNORED</b></li>
+        <li><span>ABSORPTION</span><b>NONE</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="foot">
+  <span>SHEET 03 / 06 · LIGHT REFRACTION</span>
+  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · L LABELS · D THEME</span>
+  <span>IDEAL RAYS · UNPOLARIZED FRESNEL</span>
+</div>
+<div id="loading">TRACING THE LIGHT</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

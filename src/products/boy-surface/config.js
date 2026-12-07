@@ -21,12 +21,7 @@ export default {
 
   explode: { slideOffsets: {}, tyPush: 0, facePitch: 0.12 },
 
-  framing: {
-    maxPush: 0,
-    baseTY: 0,
-    deskLift: 0.84,
-    fill: { deskH: 0.56, deskHShort: 0.58, deskW: 0.33, mobW: 0.82, mobH: 0.66 },
-  },
+  framing: { auto: true },
 
   look: {
     clay: { color: 0xa9a396, roughness: 0.52, metalness: 0, envMapIntensity: 0.72 },

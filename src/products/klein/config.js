@@ -18,15 +18,10 @@ export default {
 
   explode: { slideOffsets: {}, tyPush: 0, facePitch: 0.16 },
 
-  framing: {
-    maxPush: 0,
-    baseTY: 0,
-    deskLift: 0.82,
-    fill: { deskH: 0.6, deskHShort: 0.62, deskW: 0.44, mobW: 0.92, mobH: 0.7 },
-  },
+  framing: { auto: true },
 
   look: {
-    clay: { color: 0xa9a396, roughness: 0.52, metalness: 0, envMapIntensity: 0.72 },
+    clay: { color: 0xa9a396, roughness: 0.52, metalness: 0, envMapIntensity: 0.72, side: THREE.DoubleSide },
   },
 
   callouts: [

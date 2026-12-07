@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FOUCAULT PENDULUM · EARTH ROTATION</title>
+<link rel="stylesheet" href="./dossier.css">
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>PHYSICS / EARTH ROTATION</span></div>
+    <h1 class="full-name">FOUCAULT<br>PENDULUM</h1>
+    <div class="sub">傅科摆 · A TURNING FRAME OF REFERENCE</div>
+    <dl id="specs">
+      <dt>MODEL</dt><dd>SMALL-ANGLE · CORIOLIS</dd>
+      <dt>RELEASE</dt><dd>8° NORTH · FROM REST</dd>
+      <dt>EARTH</dt><dd>23 h 56 m · SIDEREAL DAY</dd>
+      <dt>LENGTH</dt><dd>2.20 m · TO BALL CENTER</dd>
+      <dt>GRAVITY</dt><dd>9.81 m/s²</dd>
+      <dt>PRECESSION</dt><dd>&Omega; sin &phi; · LATITUDE DEPENDENT</dd>
+      <dt>SUSPENSION</dt><dd>SINGLE WIRE · FREE TO SWING</dd>
+      <dt>VIEW</dt><dd>RELATIVE TO THE GROUND</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b>RUNNING · EARTH-FIXED VIEW</b><small title="演示只放大科氏项，不是将全部物理过程按同一倍率快放；不模拟阻尼或非线性进动">进动加速演示 · 非真实时间缩放</small></div>
+    </div>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">A ROTATING WORLD</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <ellipse cx="30" cy="45" rx="25" ry="9" fill="none" stroke="var(--ink)" stroke-width=".8"/>
+        <path d="M30 5 22 35M30 5 39 34M7 45h46" fill="none" stroke="var(--ink)" stroke-width=".8"/>
+        <circle cx="22" cy="35" r="4" fill="var(--accent)"/>
+        <path d="M14 51Q31 59 47 50M43 49l4 1-1 4" fill="none" stroke="var(--accent)" stroke-width="1"/>
+      </svg>
+      <ul class="sec-list">
+        <li><b>01</b><span>CHOOSE A LATITUDE</span></li>
+        <li><b>02</b><span>AMPLIFY PRECESSION</span></li>
+        <li><b>03</b><span>WATCH THE PLANE TURN</span></li>
+        <li><b>04</b><span>COMPARE HEMISPHERES</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta"><span>GOLD · SWING PLANE</span><span>CYAN · PROJECTION</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">HEMISPHERE</span><span class="fill"></span></div>
+      <div class="btn-grid tri" id="actions" aria-label="切换半球">
+        <button class="btn on" data-action="north" aria-pressed="true" aria-label="北半球" title="北半球：从上方看顺时针进动"><span class="tx">NORTH</span></button>
+        <button class="btn" data-action="equator" aria-pressed="false" aria-label="赤道" title="赤道：无傅科进动"><span class="tx">0°</span></button>
+        <button class="btn" data-action="south" aria-pressed="false" aria-label="南半球" title="南半球：从上方看逆时针进动"><span class="tx">SOUTH</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t">EXPERIMENT</span><span class="fill"></span>
+        <button class="chip parameter-reset" id="fc-real" title="恢复真实进动速率；需要数小时才有明显变化" aria-label="真实进动速率">1×</button>
+        <button class="chip parameter-reset" id="fc-reset" title="恢复默认纬度和演示倍率" aria-label="恢复默认实验">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="fc-latitude">
+          <span>LATITUDE</span><output id="fc-latitude-value" for="fc-latitude">48° N</output>
+          <input id="fc-latitude" type="range" min="-90" max="90" step="1" value="48">
+        </label>
+        <label class="parameter" for="fc-gain">
+          <span>PRECESSION GAIN</span><output id="fc-gain-value" for="fc-gain">×2400</output>
+          <input id="fc-gain" type="range" min="1" max="3600" step="1" value="2400" title="只放大科氏项；不是全部运动的真实时间倍率">
+        </label>
+      </div>
+      <div class="sec-meta"><span id="fc-direction">CW · NORTH</span><span id="fc-note">DEMO ×2400</span></div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">LIVE READOUT</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>PLANE TURN</span><b id="fc-turn">0.0°</b></li>
+        <li><span>TRUE RATE</span><b id="fc-rate">11.18°/h</b></li>
+        <li><span>TRUE PERIOD</span><b id="fc-period">32.21 h</b></li>
+        <li><span>DEMO SWING</span><b id="fc-swing">2.97 s</b></li>
+      </ul>
+    </div>
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">BOB DISPLACEMENT · EAST / NORTH</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>EAST</span><b>AMBER</b></div>
+        <div class="cell"><span>NORTH</span><b>CYAN</b></div>
+        <div class="cell"><span>ROTATION TIME</span><b id="fc-elapsed" title="按进动倍率换算的等效自转时间，不代表全部运动的真实经历时间">00:00</b></div>
+        <div class="cell"><span>TRAIL</span><b>GROUND PROJECTION</b></div>
+      </div>
+      <div id="lane" title="拖动以回放">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="var(--accent)" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放 / 暂停（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 .5 7 4 1 7.5Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 .5h2v7H1ZM5 .5h2v7H5Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:48</span>
+        <span class="transport-note" style="color:var(--mute)">48 s · RE-RELEASE</span>
+      </div>
+    </div>
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>DYNAMICS</span><b>LINEAR CORIOLIS</b></li>
+        <li><span>DEMO</span><b>ROTATION TERM AMPLIFIED</b></li>
+        <li><span>STRING</span><b>SINGLE · MASSLESS</b></li>
+        <li><span>DAMPING</span><b>NONE</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+<div id="foot">
+  <span>SHEET 01 / 01 · FOUCAULT PENDULUM</span>
+  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · L LABELS · D THEME</span>
+  <span>PRECESSION AMPLIFIED · NOT A PHYSICAL TIME-LAPSE</span>
+</div>
+<div id="loading">PREPARING THE PENDULUM</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

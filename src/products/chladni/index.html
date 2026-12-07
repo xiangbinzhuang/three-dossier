@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CHLADNI PLATE · SOUND MADE VISIBLE</title>
+<link rel="stylesheet" href="./dossier.css">
+<style>
+@media (max-height:710px) {
+  body:not(.m) #controls.controls-extended{width:252px}
+}
+body.m .parameter-controls .parameter-reset{flex-shrink:0}
+body.m .parameter-controls .hd{gap:3px}
+body.m .parameter-controls .presentation-title,body.m .parameter-controls .hd .fill{display:none}
+body.m .parameter-controls .parameter-reset{flex:1;padding:4px 2px;letter-spacing:.04em}
+.sec-list li.on span,.sec-list li.on b{color:var(--accent)}
+@media (max-height:520px) {
+  body.m #mast .sub{display:block;padding-bottom:0;letter-spacing:.08em}
+}
+</style>
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>ACOUSTICS / PLATE MODES</span></div>
+    <h1 class="full-name">CHLADNI</h1>
+    <div class="sub" id="ch-step-caption" aria-live="polite">01 均匀铺砂 · 钢板尚未振动</div>
+    <dl id="specs">
+      <dt>MODE PAIR</dt><dd id="ch-pair">3 / 5</dd>
+      <dt>RESONANCE</dt><dd id="ch-frequency">796.7 Hz</dd>
+      <dt>STEEL PLATE</dt><dd>320 &times; 320 &times; 1 mm</dd>
+      <dt>BOUNDARY</dt><dd>FOUR SIMPLY SUPPORTED EDGES</dd>
+      <dt>THEORY</dt><dd>KIRCHHOFF &ndash; LOVE PLATE</dd>
+      <dt>MODE MIX</dt><dd>&phi; = (&phi;mn + c&phi;nm) / &radic;(1+c&sup2;)</dd>
+      <dt>SAND</dt><dd>4,800 INDIVIDUAL GRAINS</dd>
+      <dt>DRIVE</dt><dd>TWO OFF-CENTER VOICE COILS</dd>
+      <dt>TRANSPORT</dt><dd>HOP &amp; NODAL DRIFT APPROXIMATION</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b>RUNNING · SPREAD SAND</b><small id="ch-explanation" title="钢板形变默认放大60倍；音圈施力、弹跳和迁移是教学示意，不是完整电磁和颗粒碰撞模拟">先观察均匀分布的砂粒，激振尚未启动</small></div>
+    </div>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">HOW THE PATTERN FORMS</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M7 7h46v46H7Z" fill="none" stroke="var(--ink)" stroke-width=".8"/>
+        <path d="M30 14C48 14 48 46 30 46S12 14 30 14Z" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="1 2"/>
+        <path d="M9 29h9m24 0h9M29 9v9m0 24v9" fill="none" stroke="var(--mute)" stroke-width=".8"/>
+      </svg>
+      <ul class="sec-list">
+        <li class="on" data-ch-step="0"><b>01</b><span>SPREAD · NO EXCITATION</span></li>
+        <li data-ch-step="1"><b>02</b><span>DRIVE · PLATE STARTS MOVING</span></li>
+        <li data-ch-step="2"><b>03</b><span>HOP · LEAVE THE ANTINODES</span></li>
+        <li data-ch-step="3"><b>04</b><span>NODES · GRAINS STAY QUIET</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta"><span>NODES · ZERO DISPLACEMENT</span><span>NO AUDIO</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">MODAL PAIR · M / N</span><span class="fill"></span></div>
+      <div class="btn-grid tri" id="actions" aria-label="选择薄板振型对">
+        <button class="btn" data-action="one-three" aria-pressed="false" aria-label="一三振型对" title="同频的 (1,3) 与 (3,1) 振型"><span class="tx">1 / 3</span></button>
+        <button class="btn" data-action="two-four" aria-pressed="false" aria-label="二四振型对" title="同频的 (2,4) 与 (4,2) 振型"><span class="tx">2 / 4</span></button>
+        <button class="btn on" data-action="three-five" aria-pressed="true" aria-label="三五振型对" title="同频的 (3,5) 与 (5,3) 振型"><span class="tx">3 / 5</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t presentation-title">PLATE</span><span class="fill"></span>
+        <button class="chip parameter-reset on" id="ch-mode" title="默认将板面形变放大60倍，以1Hz慢放；最后阶段显示节线参考，不提前给砂粒画轨道" aria-label="切换教学放大振型" aria-pressed="true">MODE</button>
+        <button class="chip parameter-reset" id="ch-inside" title="教学透视：钢板半透明，并省略四根固定支撑臂，保留两路激振杆；不改变钢板物理模型，CLAY和X-RAY会恢复完整结构" aria-label="查看或隐藏内部激振机构" aria-pressed="false">INSIDE</button>
+        <button class="chip parameter-reset" id="ch-reset" title="恢复默认参数并重新铺砂，保持播放或暂停状态" aria-label="恢复默认并重新铺砂">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="ch-mix">
+          <span>MODE MIX · c</span><output id="ch-mix-value" for="ch-mix">+1.00</output>
+          <input id="ch-mix" type="range" min="-1" max="1" step="0.05" value="1" title="两个简并振型的幅值比；不改变固有频率">
+        </label>
+        <label class="parameter" for="ch-drive">
+          <span>MODAL SCALE</span><output id="ch-drive-value" for="ch-drive">50 µm</output>
+          <input id="ch-drive" type="range" min="10" max="80" step="5" value="50" title="归一化振型的幅值系数；改变砂粒迁移强度，不改变节线和固有频率">
+        </label>
+      </div>
+      <div class="sec-meta"><span>GAIN / MOTION</span><span id="ch-gain">60× · 1 Hz</span></div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">GRAINS FINDING QUIET</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>NEAR NODES</span><b id="ch-settled">0.0%</b></li>
+        <li><span>MEAN |&phi;|&sup2;</span><b id="ch-energy">0.0000</b></li>
+        <li><span>SINCE SPREAD</span><b id="ch-phase">0.0 s</b></li>
+        <li><span>GRAIN COUNT</span><b>4,800 · CONSERVED</b></li>
+      </ul>
+    </div>
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">TWO EXCITERS · RELATIVE ALTERNATING FORCE</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>DRIVE A</span><b id="ch-force-a">+0.00</b></div>
+        <div class="cell"><span>DRIVE B</span><b id="ch-force-b">+0.00</b></div>
+        <div class="cell"><span>MOTION</span><b>1 Hz DISPLAY</b></div>
+        <div class="cell"><span>AUDIO</span><b>OFF</b></div>
+      </div>
+      <div id="lane" title="拖动回放完整形成过程；上下两条曲线表示两路归一化激振力，频率以1Hz教学慢放，不是牛顿读数">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="var(--accent)" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放 / 暂停（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 .5 7 4 1 7.5Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 .5h2v7H1ZM5 .5h2v7H5Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:24</span>
+        <span class="transport-note" style="color:var(--mute)">24 s · RESPREAD</span>
+      </div>
+    </div>
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>BOUNDARY</span><b>FOUR SUPPORTED EDGES</b></li>
+        <li><span>PLATE</span><b>SMALL DEFLECTION</b></li>
+        <li><span>GRAINS</span><b>HOP / DRIFT APPROX.</b></li>
+        <li><span>MASS LOADING</span><b>NEGLECTED</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+<div id="foot">
+  <span>SHEET 01 / 01 · CHLADNI PLATE</span>
+  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · L LABELS · D THEME</span>
+  <span>TRUE RESONANCE · MAGNIFIED MOTION · TEACHING CUTAWAY · APPROXIMATE GRAINS</span>
+</div>
+<div id="loading">TUNING THE CHLADNI PLATE</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

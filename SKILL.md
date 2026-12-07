@@ -113,8 +113,9 @@ app 层要按 bounds 居中、拆解位移是世界单位，两处都碰 root �
 `src/products/sample/` 只是个通用占位产品（基本体拼的立柱 + 滑环 + 同轴模块），
 拿来跑通流程没问题；上真产品时整个目录换掉。
 
-数学展品参考 `src/products/mobius-band/`、`src/products/klein/` 和
-`src/products/boy-surface/`。槽的 `init()` 可返回 `tick(dt, t)` 和 `act(id)`
+数学及物理展品参考 `src/products/mobius-band/`、`src/products/klein/`、
+`src/products/boy-surface/`、`src/products/double-pendulum/` 和 `src/products/refraction/`。
+槽的 `init()` 可返回 `tick(dt, t)` 和 `act(id)`
 等接口；仿真按 `t` 确定状态，使 `seek()` 可复现。运行期重建几何后调用
 `look.invalidateEdges(); look.refresh()`，详见 `docs/契约.md`。
 

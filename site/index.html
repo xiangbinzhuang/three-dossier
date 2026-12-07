@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1016">
-  <meta name="description" content="Explore interactive 3D product and mathematical exhibits built with three-dossier.">
+  <meta name="description" content="Explore interactive 3D product, mathematical, and physics exhibits built with three-dossier.">
   <title>three-dossier · Interactive 3D gallery</title>
   <style>
     :root {
@@ -51,12 +51,13 @@
     .nav { display: flex; align-items: center; gap: 30px; color: var(--muted); font-size: 13px; }
     .nav a:hover, .footer a:hover { color: #fff; }
     .hero {
-      display: grid;
-      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-      align-items: center;
-      gap: clamp(36px, 5vw, 84px);
-      padding: clamp(66px, 9vw, 130px) 0;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 40px;
+      padding: clamp(62px, 7vw, 96px) 0 50px;
     }
+    .hero-copy { max-width: 760px; }
     .eyebrow {
       margin: 0;
       color: var(--accent);
@@ -66,40 +67,30 @@
     }
     .eyebrow::before { content: ""; display: inline-block; width: 22px; height: 1px; margin: 0 10px 4px 0; background: currentColor; }
     h1 {
-      margin: 25px 0;
-      font-size: clamp(52px, 6.2vw, 96px);
+      margin: 20px 0;
+      font-size: clamp(48px, 5.3vw, 76px);
       line-height: .96;
       font-weight: 650;
       letter-spacing: -.055em;
     }
     h1 span { color: #aeb8bf; }
     .intro {
-      max-width: 35ch;
+      max-width: 58ch;
       margin: 0;
       color: var(--muted);
-      font-size: clamp(15px, 1.3vw, 18px);
+      font-size: clamp(15px, 1.2vw, 17px);
       line-height: 1.7;
     }
-    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 25px; margin-top: 34px; }
-    .button {
-      display: inline-flex;
+    .hero-index {
+      display: flex;
       align-items: center;
-      gap: 20px;
-      min-height: 46px;
-      padding: 0 18px;
-      background: var(--accent);
-      color: #101318;
-      font-size: 13px;
-      font-weight: 750;
+      gap: 16px;
+      border-left: 1px solid var(--line);
+      padding-left: 24px;
+      flex: none;
     }
-    .button:hover { background: #ffa16f; }
-    .text-link { color: #d3d9dc; font-size: 13px; }
-    .text-link:hover { color: #fff; }
-    .film { margin: 0; border: 1px solid var(--line); background: #101720; }
-    .film video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0b1016; }
-    .film-caption { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 18px 20px; }
-    .film-caption strong { display: block; margin-top: 5px; font-size: 15px; font-weight: 600; }
-    .film-meta { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+    .hero-index strong { font-size: 54px; font-weight: 400; line-height: 1; letter-spacing: -.06em; }
+    .hero-index span { color: var(--muted); font: 10px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
     .section-heading {
       display: flex;
       justify-content: space-between;
@@ -110,22 +101,62 @@
     }
     .section-heading h2 { margin: 6px 0 0; font-size: clamp(30px, 4vw, 45px); letter-spacing: -.04em; font-weight: 600; }
     .section-heading p:last-child { margin: 0 0 5px; color: var(--muted); font-size: 13px; }
-    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-    .card { display: block; border: 1px solid var(--line); background: #101720; transition: border-color .2s ease; }
-    .card:hover { border-color: var(--accent); }
-    .card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
-    .card-copy { padding: 21px 23px 24px; }
-    .card-meta {
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .card {
       display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border: 1px solid var(--line);
+      background: #101720;
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .card-image { overflow: hidden; aspect-ratio: 2 / 1; background: #0b1016; }
+    .card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .3s ease;
+    }
+    .card:hover img { transform: scale(1.035); }
+    .card-copy { padding: 16px 18px 19px; }
+    .card-heading {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      gap: 15px;
-      color: var(--accent);
-      font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-      letter-spacing: .12em;
+      gap: 12px;
+    }
+    .card-category {
+      flex: none;
+      border: 1px solid rgba(255, 130, 72, .24);
+      border-radius: 999px;
+      padding: 4px 7px;
+      color: #ffb08b;
+      background: rgba(255, 130, 72, .07);
+      font: 700 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .09em;
       text-transform: uppercase;
     }
-    .card h3 { margin: 14px 0 7px; font-size: 22px; font-weight: 600; letter-spacing: -.025em; }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .card h3 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
+    .card p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .film-section {
+      display: grid;
+      grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+      gap: clamp(36px, 6vw, 80px);
+      align-items: center;
+      margin-top: 100px;
+      padding-top: 40px;
+      border-top: 1px solid var(--line);
+    }
+    .film-section h2 { margin: 16px 0; font-size: clamp(30px, 3.5vw, 46px); font-weight: 600; letter-spacing: -.04em; }
+    .film-section p:last-child { max-width: 45ch; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    .film { margin: 0; border: 1px solid var(--line); background: #101720; }
+    .film video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0b1016; }
+    .film-caption { display: flex; justify-content: space-between; gap: 20px; padding: 16px 20px; color: var(--muted); font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @media (max-width: 1020px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .footer {
       display: flex;
       justify-content: space-between;
@@ -142,18 +173,25 @@
       .topbar { min-height: 70px; }
       .nav { gap: 18px; }
       .nav a:first-child { display: none; }
-      .hero { grid-template-columns: 1fr; gap: 40px; padding: 70px 0 80px; }
-      .cards { grid-template-columns: 1fr; gap: 18px; }
+      .hero { padding: 60px 0 42px; }
+      .hero-index { display: none; }
       .section-heading p:last-child { display: none; }
+      .film-section { grid-template-columns: 1fr; gap: 24px; margin-top: 72px; }
       .footer { margin-top: 70px; flex-direction: column; }
     }
-    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+    @media (max-width: 600px) {
+      .cards { grid-template-columns: 1fr; gap: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card, .card img { transition: none; }
+      .card:hover, .card:hover img { transform: none; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>three-dossier</a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>three-dossier</a>
       <nav class="nav" aria-label="Gallery navigation">
         <a href="#film">Demo film</a>
         <a href="#exhibits">Exhibits</a>
@@ -163,25 +201,12 @@
 
     <main>
       <section class="hero">
-        <div>
-          <p class="eyebrow">Four interactive studies</p>
-          <h1>Take a<br><span>closer look.</span></h1>
-          <p class="intro">From a mechanical assembly to mathematical surfaces: explore objects, motion, and the ideas behind their shape.</p>
-          <div class="hero-actions">
-            <a class="button" href="#exhibits">Explore the collection <span aria-hidden="true">&darr;</span></a>
-            <a class="text-link" href="https://github.com/xiangbinzhuang/three-dossier">View the project &nearr;</a>
-          </div>
+        <div class="hero-copy">
+          <p class="eyebrow">Twelve interactive studies</p>
+          <h1>Take a <span>closer look.</span></h1>
+          <p class="intro">From a mechanical assembly to mathematical surfaces and physical motion: explore objects and the ideas behind them.</p>
         </div>
-        <figure class="film" id="film">
-          <video controls playsinline preload="metadata" poster="media/previews/sample-exploded.jpg">
-            <source src="media/three-dossier-demo.mp4" type="video/mp4">
-            Your browser cannot play this video. <a href="media/three-dossier-demo.mp4">Download the demo</a>.
-          </video>
-          <figcaption class="film-caption">
-            <div><p class="eyebrow">The showcase</p><strong>Four exhibits. Twenty seconds.</strong></div>
-            <span class="film-meta">00:20 / SILENT</span>
-          </figcaption>
-        </figure>
+        <div class="hero-index" aria-hidden="true"><strong>12</strong><span>INTERACTIVE<br>EXHIBITS</span></div>
       </section>
 
       <section id="exhibits" aria-labelledby="exhibits-title">
@@ -190,39 +215,109 @@
           <p>Drag to orbit · interact to explore</p>
         </div>
         <div class="cards">
-          <a class="card" href="sample/">
-            <img src="media/previews/sample.jpg" alt="" width="1440" height="900" loading="lazy">
+          <a class="card" href="sample/index.html">
+            <div class="card-image"><img src="media/previews/sample-scene.jpg" alt="" width="1200" height="600"></div>
             <div class="card-copy">
-              <div class="card-meta"><span>01 / Product</span><span>Open exhibit &nearr;</span></div>
-              <h3>Sample assembly</h3>
+              <div class="card-heading"><h3>Sample assembly</h3><span class="card-category">Product</span></div>
               <p>Take apart a modular mechanism and see how its pieces fit together.</p>
             </div>
           </a>
-          <a class="card" href="mobius-band/">
-            <img src="media/previews/mobius-band.jpg" alt="" width="1600" height="1000" loading="lazy">
+          <a class="card" href="mobius-band/index.html">
+            <div class="card-image"><img src="media/previews/mobius-band-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
             <div class="card-copy">
-              <div class="card-meta"><span>02 / Topology</span><span>Open exhibit &nearr;</span></div>
-              <h3>Möbius band</h3>
+              <div class="card-heading"><h3>Möbius band</h3><span class="card-category">Topology</span></div>
               <p>Follow a rolling ball across a surface with only one side.</p>
             </div>
           </a>
-          <a class="card" href="klein/">
-            <img src="media/previews/klein-bottle.jpg" alt="" width="1600" height="1000" loading="lazy">
+          <a class="card" href="klein/index.html">
+            <div class="card-image"><img src="media/previews/klein-bottle-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
             <div class="card-copy">
-              <div class="card-meta"><span>03 / Topology</span><span>Open exhibit &nearr;</span></div>
-              <h3>Klein bottle</h3>
+              <div class="card-heading"><h3>Klein bottle</h3><span class="card-category">Topology</span></div>
               <p>Explore a self-intersecting immersion of a surface without a boundary.</p>
             </div>
           </a>
-          <a class="card" href="boy-surface/">
-            <img src="media/previews/boy-surface.jpg" alt="" width="1600" height="1000" loading="lazy">
+          <a class="card" href="boy-surface/index.html">
+            <div class="card-image"><img src="media/previews/boy-surface-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
             <div class="card-copy">
-              <div class="card-meta"><span>04 / Topology</span><span>Open exhibit &nearr;</span></div>
-              <h3>Boy's surface</h3>
+              <div class="card-heading"><h3>Boy's surface</h3><span class="card-category">Topology</span></div>
               <p>Discover an immersion of the real projective plane in three dimensions.</p>
             </div>
           </a>
+          <a class="card" href="double-pendulum/index.html">
+            <div class="card-image"><img src="media/previews/double-pendulum-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Double pendulum</h3><span class="card-category">Physics</span></div>
+              <p>Release two nearly identical pendulums and watch their paths diverge.</p>
+            </div>
+          </a>
+          <a class="card" href="chladni/index.html">
+            <div class="card-image"><img src="media/previews/chladni-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Chladni plate</h3><span class="card-category">Physics</span></div>
+              <p>Watch excitation turn scattered sand into nodal patterns, then look inside the moving mechanism.</p>
+            </div>
+          </a>
+          <a class="card" href="refraction/index.html">
+            <div class="card-image"><img src="media/previews/refraction-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Refraction of light</h3><span class="card-category">Physics</span></div>
+              <p>Adjust the angle and refractive index to explore refraction and total internal reflection.</p>
+            </div>
+          </a>
+          <a class="card" href="newton-cradle/index.html">
+            <div class="card-image"><img src="media/previews/newton-cradle-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Newton's cradle</h3><span class="card-category">Physics</span></div>
+              <p>Release one or more balls and explore idealized momentum transfer.</p>
+            </div>
+          </a>
+          <a class="card" href="foucault-pendulum/index.html">
+            <div class="card-image"><img src="media/previews/foucault-pendulum-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Foucault pendulum</h3><span class="card-category">Physics</span></div>
+              <p>Change latitude and watch the swing plane precess relative to the ground.</p>
+            </div>
+          </a>
+          <a class="card" href="gyroscope/index.html">
+            <div class="card-image"><img src="media/previews/gyroscope-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Gyroscope</h3><span class="card-category">Physics</span></div>
+              <p>Spin a flywheel on a single pivot and explore precession, nutation, and angular momentum.</p>
+            </div>
+          </a>
+          <a class="card" href="torus-knot/index.html">
+            <div class="card-image"><img src="media/previews/torus-knot-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Torus knot</h3><span class="card-category">Topology</span></div>
+              <p>Follow a point along a metal knot and explore two winding directions on a torus.</p>
+            </div>
+          </a>
+          <a class="card" href="magnetic-field/index.html">
+            <div class="card-image"><img src="media/previews/magnetic-field-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Magnetic field</h3><span class="card-category">Physics</span></div>
+              <p>Release compass needles, flip magnetic poles, and compare the static fields of one or two bar magnets.</p>
+            </div>
+          </a>
         </div>
+      </section>
+
+      <section class="film-section" id="film" aria-labelledby="film-title">
+        <div>
+          <p class="eyebrow">The showcase</p>
+          <h2 id="film-title">See it in motion.</h2>
+          <p>A twenty-second look at the four original exhibits, from an exploded assembly to mathematical surfaces.</p>
+        </div>
+        <figure class="film">
+          <video controls playsinline preload="metadata" poster="media/previews/sample-exploded.jpg">
+            <source src="media/three-dossier-demo.mp4" type="video/mp4">
+            Your browser cannot play this video. <a href="media/three-dossier-demo.mp4">Download the demo</a>.
+          </video>
+          <figcaption class="film-caption">
+            <span>FOUR ORIGINAL EXHIBITS</span>
+            <span>00:20 / SILENT</span>
+          </figcaption>
+        </figure>
       </section>
     </main>
 

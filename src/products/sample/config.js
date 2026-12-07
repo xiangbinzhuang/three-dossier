@@ -29,11 +29,7 @@ export default {
     slideOffsets: { sleeve_1: -0.55 },
   },
 
-  /* 取景预留的爆炸行程（乘 exK 0.68 才是实际位移）。
-     这必须等于 rig 里最大的 off —— 留少了零件会飞出画面，留多了产品缩得太小。 */
-  framing: {
-    maxPush: 1.35,
-  },
+  framing: { auto: true },
 
   /* ── 标注 ──────────────────────────────────────────────────────────────
      anchor.kind:

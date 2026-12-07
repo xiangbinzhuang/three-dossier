@@ -13,9 +13,19 @@
  */
 import './objrig.test.js';
 import './explode.test.js';
+import './framing.test.js';
 import './look.test.js';
 import './make-slot.test.js';
 import './mobius.test.js';
 import './klein.test.js';
 import './boy-surface.test.js';
+import './double-pendulum.test.js';
+import './refraction.test.js';
+import './newton-cradle.test.js';
+import './foucault-pendulum.test.js';
+import './gyroscope.test.js';
+import './torus-knot.test.js';
+import './chladni.test.js';
+import './magnetic-field.test.js';
+import './controls.test.js';
 import './build-guard.test.js';

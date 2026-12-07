@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createGlassMaterial } from '../../kit/materials.js';
 
 export const TAU = Math.PI * 2;
 export const A = 2.6;
@@ -63,6 +64,8 @@ function buildSurface() {
   const normal = new Float32Array(count * 3);
   const uv = new Float32Array(count * 2);
   const index = new Uint32Array(NU * NV * 6);
+  const xrayEdges = [];
+  const xrayGrid = [];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
 
@@ -94,6 +97,11 @@ function buildSurface() {
       const d = i * NV + j1;
       index[k++] = a; index[k++] = b; index[k++] = d;
       index[k++] = b; index[k++] = c; index[k++] = d;
+      // Draw the parameter seam once and both sheets of the double curve.
+      if (i === 0) xrayEdges.push(a, d);
+      if (j === 0 || j === NV / 2) xrayEdges.push(a, b);
+      if (i % (NU / 8) === 0) xrayGrid.push(a, d);
+      if (j % (NV / 8) === 0) xrayGrid.push(a, b);
     }
   }
 
@@ -102,27 +110,12 @@ function buildSurface() {
   geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.userData.xrayEdges = xrayEdges;
+  geometry.userData.xrayGrid = xrayGrid;
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   geometry.name = 'figure8-immersion';
   return geometry;
-}
-
-function glassMaterial() {
-  return new THREE.MeshPhysicalMaterial({
-    color: 0xbcdde6,
-    roughness: 0.075,
-    metalness: 0.0,
-    transparent: true,
-    opacity: 0.4,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    envMapIntensity: 1.3,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.035,
-    specularIntensity: 1.0,
-    ior: 1.48,
-  });
 }
 
 function tube(points, radius, material, segments, closed = true) {
@@ -167,7 +160,7 @@ export function createRig() {
   root.name = 'klein-figure8';
 
   const mat = {
-    glass: glassMaterial(),
+    glass: createGlassMaterial(),
     accent: new THREE.MeshStandardMaterial({
       color: 0xdf5a1e,
       roughness: 0.34,

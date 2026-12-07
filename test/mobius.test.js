@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createLook } from '../src/kit/look.js';
 
 /**
  * 莫比乌斯带的实体不变量。
@@ -163,4 +164,85 @@ test('球坐在实体顶面上：球心离中面 = 半厚 + 半径', () => {
   }
   body.setTwist(1);
   assert.equal(getTwist(), 1);
+});
+
+test('剪开和切换显示模式后仍保留半透明带面与金属边缘', () => {
+  const look = createLook({ root: rig.root });
+  assert.ok(rig.mat.band.transparent && !rig.mat.band.depthWrite);
+  assert.ok(rig.mat.edge.metalness > 0.9);
+  look.setMode('clay');
+  body.setCut('half');
+  look.refresh();
+  assert.ok(meshes().strip.every((mesh) => mesh.material === look.CLAY));
+  look.setMode('shaded');
+  assert.ok(meshes().strip.every((mesh) => mesh.material === rig.mat.band));
+  assert.ok(meshes().rim.every((mesh) => mesh.material === rig.mat.edge));
+  body.setCut('full');
+});
+
+test('X-RAY 曲面线在剪开、扭转和间隙变化时贴合真实带面', () => {
+  const look = createLook({ root: rig.root });
+  look.setMode('xray');
+  for (const [twist, cut] of [[1, 'half'], [2, 'third'], [3, 'full']]) {
+    body.setTwist(twist);
+    body.setCut(cut);
+    look.invalidateEdges();
+    look.refresh();
+    const { strip, rim } = meshes();
+    for (const mesh of strip.concat(rim)) {
+      const edges = mesh.geometry.userData.xrayEdges;
+      const grid = mesh.geometry.userData.xrayGrid || [];
+      const vertices = mesh.geometry.attributes.position;
+      const edgeLine = look.edgeLines.find((item) => item.parent === mesh && item.material === look.EDGE_MAT);
+      assert.ok(edgeLine && edges.length > 0);
+      if (mesh.name === 'strip') {
+        assert.ok(look.edgeLines.some((item) => item.parent === mesh && item.material === look.GRID_MAT));
+      }
+      const wanted = new Set();
+      const edgeKey = (a, b) => Math.min(a, b) * vertices.count + Math.max(a, b);
+      for (const indices of [edges, grid]) {
+        for (let i = 0; i < indices.length; i += 2) wanted.add(edgeKey(indices[i], indices[i + 1]));
+      }
+      const triangles = mesh.geometry.index.array;
+      for (let i = 0; i < triangles.length && wanted.size; i += 3) {
+        const a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+        wanted.delete(edgeKey(a, b));
+        wanted.delete(edgeKey(b, c));
+        wanted.delete(edgeKey(c, a));
+      }
+      assert.equal(wanted.size, 0);
+    }
+  }
+  body.setTwist(1);
+  body.setCut('half');
+  look.invalidateEdges();
+  look.refresh();
+  const { strip: [strip], rim: [rim] } = meshes();
+  const line = look.edgeLines.find((item) => item.parent === strip && item.material === look.GRID_MAT);
+  const points = line.geometry.attributes.position;
+  const before = new THREE.Vector3().fromBufferAttribute(points, 0);
+  const boundaries = [strip, rim].map((mesh) => ({
+    mesh,
+    line: look.edgeLines.find((item) => item.parent === mesh && item.material === look.EDGE_MAT),
+  }));
+  const boundaryBefore = boundaries.map(({ line: edge }) =>
+    new THREE.Vector3().fromBufferAttribute(edge.geometry.attributes.position, 0));
+  body.setGap(0.04);
+  look.syncEdges();
+  const after = new THREE.Vector3().fromBufferAttribute(points, 0);
+  const source = new THREE.Vector3().fromBufferAttribute(
+    strip.geometry.attributes.position, strip.geometry.userData.xrayGrid[0],
+  );
+  assert.ok(after.distanceTo(before) > 0.001);
+  assert.ok(after.distanceTo(source) < 1e-7);
+  boundaries.forEach(({ mesh, line: edge }, i) => {
+    const point = new THREE.Vector3().fromBufferAttribute(edge.geometry.attributes.position, 0);
+    const vertex = new THREE.Vector3().fromBufferAttribute(
+      mesh.geometry.attributes.position, mesh.geometry.userData.xrayEdges[0],
+    );
+    assert.ok(point.distanceTo(boundaryBefore[i]) > 0.001);
+    assert.ok(point.distanceTo(vertex) < 1e-7);
+  });
+  body.setCut('full');
+  look.invalidateEdges();
 });

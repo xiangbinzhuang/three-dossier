@@ -40,8 +40,16 @@ export function createExplode({ product, framing, orbit, cfg = {}, onState, getS
 
   function set(on) {
     exT = on ? 1 : 0;
-    orbit.goal.dist = framing.fitDist(exT) * 1.02;
-    orbit.goal.ty = framing.baseTY + (on ? E.tyPush : 0);
+    if (framing.auto) {
+      orbit.reframe({
+        ex: exT,
+        yaw: on ? (getSpinA?.() ?? 0) : orbit.goal.yaw,
+        pitch: on ? E.facePitch : orbit.goal.pitch,
+      });
+    } else {
+      orbit.goal.dist = framing.fitDist(exT) * 1.02;
+      orbit.goal.ty = framing.baseTY + (on ? E.tyPush : 0);
+    }
     /* 爆炸图必须正着看才读得出层序：3/4 视角下右侧那一摞会伸到面板底下。
        所以点开拆解就顺手把镜头转正、并冻结转台 —— 收拢时不动镜头。 */
     if (on) {

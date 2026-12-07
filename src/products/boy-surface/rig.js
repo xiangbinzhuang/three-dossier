@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ShaderChunk } from 'three';
+import { createGlassMaterial } from '../../kit/materials.js';
 
 export const TAU = Math.PI * 2;
 export const SCALE = 0.34;
@@ -114,6 +115,8 @@ function buildSurface() {
   const normals = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
   const indices = new Uint32Array((6 * ringCount - 3) * NV);
+  const xrayEdges = [];
+  const xrayGrid = [];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
 
@@ -146,10 +149,13 @@ function buildSurface() {
     indices[k++] = 0;
     indices[k++] = 1 + j;
     indices[k++] = 1 + j1;
+    if (j % (NV / 12) === 0) xrayGrid.push(0, 1 + j);
   }
   for (let i = 1; i < ringCount; i++) {
     const inner = 1 + (i - 1) * NV;
     const outer = 1 + i * NV;
+    const ring = radialRings[i];
+    const showRing = Math.abs(ring * 6 - Math.round(ring * 6)) < 1e-8;
     for (let j = 0; j < NV; j++) {
       const j1 = (j + 1) % NV;
       const a = inner + j;
@@ -158,6 +164,10 @@ function buildSurface() {
       const d = inner + j1;
       indices[k++] = a; indices[k++] = b; indices[k++] = d;
       indices[k++] = b; indices[k++] = c; indices[k++] = d;
+      // Antipodal rim points describe the same physical curve twice.
+      if (ring === 1 && j < NV / 2) xrayEdges.push(b, c);
+      if (j % (NV / 12) === 0) xrayGrid.push(a, b);
+      if (showRing && (ring < 1 || j < NV / 2)) xrayGrid.push(b, c);
     }
   }
 
@@ -166,6 +176,8 @@ function buildSurface() {
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.userData.xrayEdges = xrayEdges;
+  geometry.userData.xrayGrid = xrayGrid;
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   geometry.name = 'boy-surface-projective-disk';
@@ -173,12 +185,16 @@ function buildSurface() {
 }
 
 function surfaceMaterial() {
-  const material = new THREE.MeshStandardMaterial({
-    color: 0x647f84,
-    roughness: 0.34,
-    metalness: 0.04,
-    envMapIntensity: 0.85,
-    side: THREE.DoubleSide,
+  const material = createGlassMaterial({
+    color: 0x638d98,
+    opacity: 0.55,
+    roughness: 0.12,
+    envMapIntensity: 0.8,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.06,
+    specularIntensity: 0.75,
+    emissive: 0x46656b,
+    emissiveIntensity: 0.15,
   });
   material.onBeforeCompile = (shader) => {
     const physicalChunk = ShaderChunk.lights_physical_pars_fragment;

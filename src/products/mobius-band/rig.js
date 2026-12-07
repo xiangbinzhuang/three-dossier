@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createGlassMaterial } from '../../kit/materials.js';
 
 /**
  * 扭转带 M(n) —— 参数曲面 + 贴面滚球。n = 1 就是莫比乌斯带。
@@ -85,18 +86,18 @@ function canvasTex(w, h, draw, aniso) {
 /** 参数网格：8×2 个单元格，横向可无缝平铺（u 走两圈时 repeat=2）。 */
 function makeGridTexture(aniso) {
   return canvasTex(512, 128, (g, W, H) => {
-    g.fillStyle = '#ddd7c7';
+    g.fillStyle = '#e6f2f1';
     g.fillRect(0, 0, W, H);
 
-    /* 极淡的斜向底纹：平面在纸底上也有材质感，不是一块死白 */
-    g.strokeStyle = 'rgba(90,86,74,.07)';
+    /* 极淡的斜向底纹，保留参数面的方向感。 */
+    g.strokeStyle = 'rgba(80,120,128,.035)';
     g.lineWidth = 1;
     for (let x = -H; x < W; x += 5) {
       g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke();
     }
 
     const cx = W / 8, cy = H / 2;
-    g.strokeStyle = 'rgba(48,46,40,.26)';
+    g.strokeStyle = 'rgba(47,86,100,.17)';
     g.lineWidth = 1;
     for (let i = 0; i < 8; i++) {
       const x = i * cx + 0.5;
@@ -108,7 +109,7 @@ function makeGridTexture(aniso) {
     }
 
     /* 每 4 格一条主线：数格子就能看出 u 走了多远 */
-    g.strokeStyle = 'rgba(48,46,40,.5)';
+    g.strokeStyle = 'rgba(47,86,100,.3)';
     g.lineWidth = 1.4;
     g.beginPath(); g.moveTo(0.5, 0); g.lineTo(0.5, H); g.stroke();
     g.beginPath(); g.moveTo(W / 2 + 0.5, 0); g.lineTo(W / 2 + 0.5, H); g.stroke();
@@ -118,7 +119,7 @@ function makeGridTexture(aniso) {
 /** 球的贴图：经线 + 一条加重子午线 + 一个箭头，转起来才看得见。 */
 function makeBallTexture(aniso) {
   return canvasTex(512, 256, (g, W, H) => {
-    /* 深色球：带面是浅米色，浅球贴上去等于看不见 */
+    /* 深色球：浅球贴在浅色带面上看不见。 */
     g.fillStyle = '#393630';
     g.fillRect(0, 0, W, H);
 
@@ -264,6 +265,9 @@ function makeSolid(uMax, mats) {
      顺带让 X-RAY 的 EdgesGeometry 还能画出这条带的轮廓线。 */
   const idxBand = [];
   const idxRim = [];
+  const xrayEdges = [];
+  const xrayGrid = [];
+  const flatMid = Math.floor(segFlat.indexOf(false) / 2);
   for (let j = 0; j < np; j++) {
     const target = segFlat[j] ? idxBand : idxRim;
     const jn = (j + 1) % np;
@@ -275,6 +279,13 @@ function makeSolid(uMax, mats) {
       const c = i2 * np + ((j + w) % np);
       const d = i2 * np + ((jn + w) % np);
       target.push(a, c, b, b, c, d);
+      if (segFlat[j]) {
+        // The shared boundaries move with both meshes as the cut opens.
+        if (!segFlat[(j + np - 1) % np]) xrayEdges.push(a, c);
+        if (!segFlat[jn]) xrayEdges.push(b, d);
+        if (i % (NU / 8) === 0) xrayGrid.push(a, b);
+        if (j === flatMid || j === flatMid + np / 2) xrayGrid.push(a, c);
+      }
     }
   }
 
@@ -287,7 +298,10 @@ function makeSolid(uMax, mats) {
     return geo;
   };
   const gBand = alloc(idxBand);
+  gBand.userData.xrayEdges = xrayEdges;
+  gBand.userData.xrayGrid = xrayGrid;
   const gRim = alloc(idxRim);
+  gRim.userData.xrayEdges = xrayEdges;
   const band = new THREE.Mesh(gBand, mats.band);
   const rim = new THREE.Mesh(gRim, mats.edge);
   band.name = 'strip';
@@ -366,12 +380,13 @@ export function createRig({ renderer }) {
   gridTex.wrapT = THREE.ClampToEdgeWrapping;
 
   const mat = {
-    band: new THREE.MeshStandardMaterial({
+    band: createGlassMaterial({
       map: gridTex,
-      /* 贴图本身是米白，纸底也是米白 —— 不压一档，纸面模式里带的明暗交界几乎看不出 */
-      color: 0xd8d0be,
-      roughness: 0.62,
-      metalness: 0.06,
+      opacity: 0.72,
+      roughness: 0.1,
+      side: THREE.FrontSide,
+      emissive: 0x46656b,
+      emissiveIntensity: 0.3,
     }),
     /* 倒角就是带的两条侧边本身 —— 磨光金属，靠 stage 的程序化环境贴图出高光。
        metalness 拉满、粗糙度压低：环境里的六条灯带在倒角上变成一道会跟着转的高光，

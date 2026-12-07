@@ -77,13 +77,7 @@ export default {
     facePitch: 0.16,
   },
 
-  framing: {
-    maxPush: 0,
-    baseTY: 0,
-    /* 带是个大圆环，底部卡片会吃进它的下半个弧，按卡片高度抬 0.8。 */
-    deskLift: 0.8,
-    fill: { deskH: 0.72, deskHShort: 0.74, deskW: 0.47, mobW: 0.90, mobH: 0.74 },
-  },
+  framing: { auto: true, detachPush: 0.18 },
 
   /* 带现在是一条闭合实体（见 rig 的 profileOf），单面渲染就够；
      默认的米白 clay 反而会和纸底糊在一起，所以换一档中性灰。 */
@@ -129,7 +123,7 @@ export default {
   createRig,
 
   /* ── 运行时 ─────────────────────────────────────────────────────────── */
-  init({ product, look, explode }) {
+  init({ product, look, explode, refreshFraming }) {
     const body = product.body;
 
     /* 读数面板的元素。缺哪个都不崩 —— 换一份 index.html 还能跑。 */
@@ -360,6 +354,7 @@ export default {
       edgeDirty = true;
       lastPhase = -1;
       lastTrail = -1;
+      refreshFraming?.();
       return id;
     }
 
@@ -377,6 +372,7 @@ export default {
       look.invalidateEdges();
       look.refresh();
       paint(body.twist);
+      refreshFraming?.();
       return body.twist;
     }
 

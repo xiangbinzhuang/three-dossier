@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { one, all, clamp } from '../kit/util.js';
 import { createRenderer, createStage } from '../kit/stage.js';
-import { createFraming } from '../kit/framing.js';
+import { createAutoFraming, createFraming, getFrameArea } from '../kit/framing.js';
 import { createOrbit } from '../kit/orbit.js';
 import { createLook } from '../kit/look.js';
 import { createExplode } from '../kit/explode.js';
@@ -20,6 +20,7 @@ import { createTheme } from '../kit/theme.js';
 import { createCallouts } from '../kit/callouts.js';
 import { createHud } from '../kit/hud.js';
 import { createLoop } from '../kit/loop.js';
+import { mountControlIcons, mountInterfaceToggle, mountPlayback } from './controls.js';
 
 /* 产品槽。构建期由 tools/build.mjs 的 --product 选项决定（见 build.mjs）。
    下面这行 import 里的 `slot` 是**占位路径** —— 构建脚本会把它重定向到
@@ -36,12 +37,22 @@ import { createLoop } from '../kit/loop.js';
 import product from '../products/slot/config.js';
 
 const productCfg = product;
+const initial = productCfg.initial ?? {};
+if (initial.env !== undefined && initial.env !== 'paper' && initial.env !== 'dark') {
+  throw new RangeError(`Unknown initial environment: ${initial.env}`);
+}
+for (const key of ['orbit', 'labels']) {
+  if (initial[key] !== undefined && typeof initial[key] !== 'boolean') {
+    throw new TypeError(`Initial ${key} must be a boolean`);
+  }
+}
 
 /* ── DOM ─────────────────────────────────────────────────────────────── */
 const dom = {
   canvas: one('#gl'),
   mast: one('#mast'),
   controls: one('#controls'),
+  section: one('#section'),
   bottom: one('#bottom'),
   views: one('#views'),
   modes: one('#modes'),
@@ -63,17 +74,18 @@ const dom = {
   headDot: one('#headDot'),
   loading: one('#loading'),
 };
+mountControlIcons(dom.controls);
 
 /* ── 运行时状态（唯一可变真源）─────────────────────────────────────── */
 const rt = {
-  t: 0, playing: true, orbit: true, spinA: 0,
-  mode: 'shaded', explode: false, labels: true,
+  t: 0, playing: true, orbit: initial.orbit ?? true, spinA: 0,
+  mode: 'shaded', explode: false, labels: initial.labels ?? true,
 };
 
 /* ── 布局开关：JS 判一次，CSS 全挂 body.m ─────────────────────────────
    不要在 CSS 里另写媒体查询。两套判据一定会互相打脸 —— 曾出现 JS 认为是
    手机、CSS 认为是桌面，底部三栏与控制簇同时显示，纵向挤成一团。 */
-const layout = { m: false, head: 0, dock: 0, h: 0 };
+const layout = { m: false, head: 0, dock: 0, w: 0, h: 0 };
 const isNarrow = () => window.innerWidth < 760 || window.innerHeight < 520;
 
 /* ── 渲染器 → 产品 → 舞台 ──────────────────────────────────────────────
@@ -93,7 +105,13 @@ stage.spin.add(rig.root);
 
 /* ── kit 实例 ────────────────────────────────────────────────────────── */
 const look = createLook({ root: rig.root, opts: productCfg.look });
-const framing = createFraming({ bounds: B, camera: stage.camera, layout, cfg: productCfg.framing });
+const framing = productCfg.framing?.auto
+  ? createAutoFraming({
+    product: rig, spin: stage.spin, camera: stage.camera, layout,
+    cfg: productCfg.framing, explode: productCfg.explode,
+    rotating: productCfg.clock.omega !== 0,
+  })
+  : createFraming({ bounds: B, camera: stage.camera, layout, cfg: productCfg.framing });
 
 /* orbit 与 explode 互相引用（缩放上限要看拆解进度、拆解要改相机目标），
    用一个延后的 getter 打破循环。 */
@@ -103,11 +121,14 @@ const orbit = createOrbit({
   canvas: dom.canvas,
   framing,
   presets: productCfg.views,
+  initial: framing.auto ? productCfg.views.hero : undefined,
   onFreeze: () => {
     rt.orbit = false;
     dom.modes.querySelector('[data-mode="orbit"]')?.classList.remove('on');
   },
   getExK: () => (ex ? ex.k : 0),
+  getExTarget: () => (ex ? ex.target : 0),
+  getSpinA: () => rt.spinA,
 });
 
 ex = createExplode({
@@ -150,21 +171,47 @@ const callouts = createCallouts({
 const hud = createHud({ cfg: productCfg.hud, dom });
 
 /* 产品专属运行时（面罩波纹、参数曲面上的滚球这类）。
-   返回 { tick(dt, t), act(id) }，两个都可以不实现。 */
-const extra = productCfg.init?.({
-  product: rig, stage, THREE, runtime: rt, explode: ex, look, dom,
-});
-
+   tick、act 和 resize 都可以不实现。 */
+let extra;
+let initializingProduct = true;
 const loop = createLoop({
   stage, orbit, explode: ex, callouts, hud,
   clock: productCfg.clock,
   runtime: rt,
   onTick: (dt, t) => extra?.tick?.(dt, t),
+  onRender: look.syncEdges,
 });
+extra = productCfg.init?.({
+  product: rig, stage, THREE, runtime: rt, explode: ex, look, dom, hud,
+  seek: (time) => {
+    if (initializingProduct) throw new Error('Cannot seek during product initialization');
+    loop.seek(time);
+  },
+  setPlaying: (playing) => {
+    if (initializingProduct) throw new Error('Cannot change playback during product initialization');
+    setPlaying(playing);
+  },
+  refreshFraming: () => {
+    if (initializingProduct) throw new Error('Cannot refresh framing during product initialization');
+    if (!framing.auto) return;
+    framing.refresh();
+    orbit.reframe();
+    loop.renderFrame();
+  },
+});
+initializingProduct = false;
+const playback = mountPlayback({
+  play: dom.play,
+  mobileHost: one('[data-transport-host]', dom.controls),
+  seek: loop.seek,
+});
+const interfaceToggle = mountInterfaceToggle(document);
 
 /* 槽可以在 clock.start 指定一个起始相位（0..1）：有些槽的 0 相位恰是最没有说服力
    的那一帧（悬链面像一只灯罩），一打开就该停在半途。 */
 if (productCfg.clock?.start) loop.seek(productCfg.clock.start * loop.DUR);
+else if (framing.auto) loop.seek(0);
+if (framing.auto) framing.refresh();
 
 /* ── 动作 ────────────────────────────────────────────────────────────── */
 function setMode(m) {
@@ -179,6 +226,7 @@ function setMode(m) {
 function setPlaying(v) {
   rt.playing = v;
   dom.play.classList.toggle('paused', !v);
+  dom.play.setAttribute('aria-label', v ? '暂停播放' : '继续播放');
   const b = dom.status?.querySelector('b');
   if (b) b.textContent = v ? 'STAND-BY · IDLE ROTATE' : 'STAND-BY · HOLD';
 }
@@ -197,14 +245,31 @@ function resize() {
   /* 先切类再量尺寸：dock 只在 body.m 下才存在，类没切之前量到的是桌面版控件块 */
   layout.m = isNarrow();
   document.body.classList.toggle('m', layout.m);
+  layout.w = w;
   layout.h = h;
+  playback.resize(layout);
+  extra?.resize?.(layout);
   callouts.invalidate();          // 字号随 body.m 变了，标签宽度缓存必须作废
 
   renderer.setSize(w, h, false);
   stage.camera.aspect = w / h;
 
   let ox = w * 0.012, oy = 0;
-  if (layout.m) {
+  if (framing.auto) {
+    const area = getFrameArea({
+      width: w, height: h, mobile: layout.m,
+      mast: dom.mast.getBoundingClientRect(),
+      controls: dom.controls.getBoundingClientRect(),
+      section: dom.section?.getBoundingClientRect(),
+      bottom: dom.bottom?.getBoundingClientRect(),
+      toggle: interfaceToggle.getBoundingClientRect(),
+    });
+    layout.area = area;
+    layout.head = area.top;
+    layout.dock = area.bottom;
+    ox = (area.left + area.right - w) / 2;
+    oy = (area.top + area.bottom - h) / 2;
+  } else if (layout.m) {
     /* 手机：顶部标题块的下沿 ↔ 底部 dock 的上沿，中间那条才是产品能用的空地。
        把取景窗整体上移，产品才会落在带子里而不是被 dock 压住下半截。
        setViewOffset 的 y 传 −oy ⇒ 画面内容位移 +oy（向下）。 */
@@ -227,8 +292,12 @@ function resize() {
   stage.camera.setViewOffset(w, h, -ox, -oy, w, h);
   stage.camera.updateProjectionMatrix();
 
-  orbit.goal.dist = framing.fitDist(ex.k) * 1.02;
-  if (!orbit.dragging) orbit.view.dist = orbit.goal.dist;
+  if (framing.auto) {
+    orbit.reframe({ immediate: true });
+  } else {
+    orbit.goal.dist = framing.fitDist(ex.k) * 1.02;
+    if (!orbit.dragging) orbit.view.dist = orbit.goal.dist;
+  }
   loop.renderFrame();
 }
 window.addEventListener('resize', resize);
@@ -290,7 +359,10 @@ dom.lane.addEventListener('pointermove', (e) => { if (scrub) scrubTo(e.clientX);
 dom.lane.addEventListener('pointerup', () => { scrub = false; });
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); setPlaying(!rt.playing); }
+  if (e.code === 'Space' && e.target !== playback.restart && e.target !== interfaceToggle) {
+    e.preventDefault();
+    setPlaying(!rt.playing);
+  }
   const n = { 1: 'hero', 2: 'front', 3: 'side', 4: 'top' }[e.key];
   if (n) dom.views.querySelector(`[data-view="${n}"]`)?.click();
   if (e.key === 'e' || e.key === 'E') ex.set(!rt.explode);
@@ -303,13 +375,14 @@ hud.mount();
 callouts.build();
 callouts.buildLabels();
 setMode('shaded');
+setLabels(rt.labels);
+dom.modes.querySelector('[data-mode="orbit"]')?.classList.toggle('on', rt.orbit);
+/* 默认暗场；展品可指定初始环境，随后仍可随时切换。 */
+setEnv(initial.env ?? 'dark');
 resize();
 setPlaying(true);
 loop.start();
 setTimeout(() => dom.loading.classList.add('gone'), 260);
-/* 初始化环境：灯光常量的默认值已经是纸面那套，这里再走一遍 setEnv 只是为了让
-   body[data-env] 从一开始就有值（否则 QA 读到 None）。 */
-setEnv('paper');
 
 /* ── QA 钩子 ───────────────────────────────────────────────────────────
    外部测试与截图脚本靠它把状态贴到确定值。 */

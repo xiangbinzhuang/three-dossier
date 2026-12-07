@@ -43,7 +43,7 @@ export function createHud({ cfg, dom }) {
       const d = document.createElement('div');
       d.className = 'cell';
       d.innerHTML = `<svg viewBox="0 0 30 30">
-        <g fill="none" stroke="var(--stack-line, #1b1a18)" stroke-width=".7">
+        <g fill="none" stroke="var(--stack-line, var(--ink))" stroke-width=".7">
           <circle cx="15" cy="15" r="${r}"/>
           <circle cx="15" cy="15" r="${r - 2.4}" stroke-width=".45" stroke-dasharray="${i % 2 ? '1 1.8' : '0'}"/>
         </g>
@@ -58,7 +58,8 @@ export function createHud({ cfg, dom }) {
     if (dom.timeText) {
       const mm = Math.floor(t).toString().padStart(2, '0');
       const ss = Math.floor((t % 1) * 100).toString().padStart(2, '0');
-      dom.timeText.textContent = `00:${mm}.${ss.slice(0, 1)} / 00:${String(dur).padStart(2, '0')}`;
+      const end = Number.isInteger(dur) ? String(dur).padStart(2, '0') : dur.toFixed(1).padStart(4, '0');
+      dom.timeText.textContent = `00:${mm}.${ss.slice(0, 1)} / 00:${end}`;
     }
     if (dom.head) {
       /* 进度指针的 x 必须跟波形用同一个宽度常量 —— 波形按 W 画满整个 viewBox，

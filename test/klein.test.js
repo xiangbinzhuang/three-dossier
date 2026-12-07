@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createLook } from '../src/kit/look.js';
+import config from '../src/products/klein/config.js';
 
 import {
   A, SCALE, TAU, areaElement, createRig, normalAt, pathSample, surface,
@@ -95,6 +97,16 @@ test('glass contract and action visibility', () => {
   body.setAction('double');
   assert.equal(body.crossing.visible, true);
   assert.equal(body.bead.visible, true);
+});
+
+test('clay displays both sides of the Klein surface and restores its glass', () => {
+  const product = createRig();
+  const glass = product.body.shell.material;
+  const look = createLook({ root: product.root, opts: config.look });
+  look.setMode('clay');
+  assert.equal(product.body.shell.material.side, THREE.DoubleSide);
+  look.setMode('shaded');
+  assert.equal(product.body.shell.material, glass);
 });
 
 test('bounds cover the surface and exclude the moving rider', () => {

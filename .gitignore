@@ -7,6 +7,8 @@ examples/*/dossier.dev.html
 # 其余产品槽的产物按需本地构建，不入库
 examples/*/*.html
 !examples/sample/dossier.html
+# 本地展厅构建产物；源码在 site/
+examples/showcase/
 
 # 本地专有的忽略规则放 .git/info/exclude —— 那个文件不进版本库，
 # 内部案例的名字、路径、产物位置都不该出现在这里。

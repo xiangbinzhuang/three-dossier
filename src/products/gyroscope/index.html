@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GYROSCOPE · PRECESSION &amp; NUTATION</title>
+<link rel="stylesheet" href="./dossier.css">
+<style>
+@media (max-height:710px) {
+  body:not(.m) #controls.controls-extended{width:252px}
+}
+</style>
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>PHYSICS / ANGULAR MOMENTUM</span></div>
+    <h1 class="full-name">GYROSCOPE</h1>
+    <div class="sub">陀螺仪 · PRECESSION &amp; NUTATION</div>
+    <dl id="specs">
+      <dt>MODEL</dt><dd>HEAVY SYMMETRIC TOP</dd>
+      <dt>SUPPORT</dt><dd>SINGLE POINT · BALL JOINT</dd>
+      <dt>FLYWHEEL</dt><dd>1.00 kg · UNIFORM CYLINDER</dd>
+      <dt>RADIUS</dt><dd>0.36 m · THICKNESS 0.12 m</dd>
+      <dt>OFFSET</dt><dd>0.62 m · TO MASS CENTER</dd>
+      <dt>GRAVITY</dt><dd>9.81 m/s²</dd>
+      <dt>TORQUE</dt><dd>&tau; = r &times; mg</dd>
+      <dt>MOTION</dt><dd>dL/dt = &tau;</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b>RUNNING · FIXED-PIVOT MODEL</b><small title="仅飞轮自转标记减速至 1/20；进动与章动不改变时间倍率">自转显示 1/20 · 轴线运动为真实时间</small></div>
+    </div>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">A TURNING AXIS</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <ellipse cx="32" cy="17" rx="17" ry="7" fill="none" stroke="var(--ink)" stroke-width=".8" transform="rotate(-25 32 17)"/>
+        <path d="M18 46 42 5M18 46V55M8 55h20" fill="none" stroke="var(--ink)" stroke-width=".8"/>
+        <circle cx="18" cy="46" r="2.5" fill="var(--accent)"/>
+        <path d="M18 39Q40 45 49 33M45 33l4 0-1 4" fill="none" stroke="var(--accent)" stroke-width="1"/>
+      </svg>
+      <ul class="sec-list">
+        <li><b>01</b><span>SPIN THE FLYWHEEL</span></li>
+        <li><b>02</b><span>TILT FROM VERTICAL</span></li>
+        <li><b>03</b><span>RELEASE OR GO STEADY</span></li>
+        <li><b>04</b><span>FOLLOW L AND TORQUE</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta" title="箭头长度仅为方向示意，不比较不同量纲的数值大小"><span>CYAN · L DIRECTION</span><span>AMBER · &tau; DIRECTION</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">INITIAL MOTION</span><span class="fill"></span></div>
+      <div class="btn-grid" id="actions" aria-label="选择初始运动">
+        <button class="btn on" data-action="release" aria-pressed="true" aria-label="仅自旋释放" title="没有初始进动；释放后产生进动和章动"><span class="tx">RELEASE</span></button>
+        <button class="btn" data-action="steady" aria-pressed="false" aria-label="稳定进动" title="设置精确的慢根进动初速度；保持倾角"><span class="tx">STEADY</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t">EXPERIMENT</span><span class="fill"></span>
+        <button class="chip parameter-reset" id="gy-vectors" title="显示角动量和重力矩方向；箭头长度不表示相同量纲的大小" aria-label="显示或隐藏向量" aria-pressed="false">VECTORS</button>
+        <button class="chip parameter-reset" id="gy-reset" title="恢复默认转速、倾角和释放方式" aria-label="恢复默认实验">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="gy-speed">
+          <span>INITIAL SPIN</span><output id="gy-speed-value" for="gy-speed">1200 rpm</output>
+          <input id="gy-speed" type="range" min="600" max="2400" step="50" value="1200">
+        </label>
+        <label class="parameter" for="gy-angle">
+          <span>INITIAL TILT</span><output id="gy-angle-value" for="gy-angle">40°</output>
+          <input id="gy-angle" type="range" min="15" max="70" step="1" value="40" title="相对向上竖直方向的初始倾角">
+        </label>
+      </div>
+      <div class="sec-meta"><span id="gy-launch">RELEASE + NUTATION</span><span title="仅飞轮自转标记慢放；轴线运动为真实时间">SPIN DISPLAY 1/20</span></div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">LIVE READOUT</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>AXIS TILT &theta;</span><b id="gy-tilt">40.0°</b></li>
+        <li><span>PRECESSION</span><b id="gy-rate">0.000 rad/s</b></li>
+        <li><span>AXIAL L</span><b id="gy-momentum">8.143 N·m·s</b></li>
+        <li><span>ENERGY DRIFT</span><b id="gy-drift">0.0 ppm</b></li>
+      </ul>
+    </div>
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">AXIS DIRECTION · X / Z</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>AXIS X</span><b>AMBER</b></div>
+        <div class="cell"><span>AXIS Z</span><b>CYAN</b></div>
+        <div class="cell"><span>SPIN DISPLAY</span><b>1/20 · VISUAL ONLY</b></div>
+        <div class="cell"><span>TRAIL</span><b>AXIS TIP · LAST 8 s</b></div>
+      </div>
+      <div id="lane" title="拖动以回放">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="var(--accent)" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放 / 暂停（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 .5 7 4 1 7.5Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 .5h2v7H1ZM5 .5h2v7H5Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:24</span>
+        <span class="transport-note" style="color:var(--mute)">24 s · RESTART</span>
+      </div>
+    </div>
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>DYNAMICS</span><b>FIXED-PIVOT RIGID BODY</b></li>
+        <li><span>INERTIA</span><b>UNIFORM CYLINDER</b></li>
+        <li><span>SHAFT / TRIM</span><b>MASSLESS DECORATION</b></li>
+        <li><span>FRICTION</span><b>NONE</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+<div id="foot">
+  <span>SHEET 01 / 01 · GYROSCOPE</span>
+  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · L LABELS · D THEME</span>
+  <span>VECTORS SHOW DIRECTIONS · SPIN MARKER DISPLAY 1/20</span>
+</div>
+<div id="loading">SPINNING UP THE GYROSCOPE</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -17,7 +17,7 @@ if ((await readdir(out)).length) {
   throw new Error(`Showcase output directory must be empty: ${out}`);
 }
 
-for (const product of ['sample', 'mobius-band', 'klein', 'boy-surface']) {
+for (const product of ['sample', 'mobius-band', 'klein', 'boy-surface', 'double-pendulum', 'chladni', 'refraction', 'newton-cradle', 'foucault-pendulum', 'gyroscope', 'torus-knot', 'magnetic-field']) {
   execFileSync(process.execPath, [
     join(ROOT, 'tools/build.mjs'),
     '--product', product,
@@ -32,6 +32,26 @@ for (const asset of [
   'media/previews/mobius-band.jpg',
   'media/previews/klein-bottle.jpg',
   'media/previews/boy-surface.jpg',
+  'media/previews/double-pendulum.jpg',
+  'media/previews/chladni.jpg',
+  'media/previews/refraction.jpg',
+  'media/previews/newton-cradle.jpg',
+  'media/previews/foucault-pendulum.jpg',
+  'media/previews/gyroscope.jpg',
+  'media/previews/torus-knot.jpg',
+  'media/previews/magnetic-field.jpg',
+  'media/previews/sample-scene.jpg',
+  'media/previews/mobius-band-scene.jpg',
+  'media/previews/klein-bottle-scene.jpg',
+  'media/previews/boy-surface-scene.jpg',
+  'media/previews/double-pendulum-scene.jpg',
+  'media/previews/chladni-scene.jpg',
+  'media/previews/refraction-scene.jpg',
+  'media/previews/newton-cradle-scene.jpg',
+  'media/previews/foucault-pendulum-scene.jpg',
+  'media/previews/gyroscope-scene.jpg',
+  'media/previews/torus-knot-scene.jpg',
+  'media/previews/magnetic-field-scene.jpg',
 ]) {
   const destination = join(out, asset);
   await mkdir(dirname(destination), { recursive: true });

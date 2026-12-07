@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAGNETIC FIELD · FIELD WORKBENCH</title>
+<link rel="stylesheet" href="./dossier.css">
+<style>
+@media (max-height:710px) {
+  body:not(.m) #controls { width:260px; }
+}
+</style>
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>PHYSICS / MAGNETOSTATICS</span></div>
+    <h1 class="full-name">MAGNETIC<br>FIELD</h1>
+    <div class="sub">磁场实验台 · SEE THE INVISIBLE</div>
+    <div class="legend" title="场线静止，移动箭头只提示磁场方向，不表示物质流动或传播速度；红针 N 端趋向局部水平磁场方向">
+      <span><i style="background:#bc3438"></i>红针 · N 端</span>
+      <span><i style="background:#85d7e8"></i>箭头 · 场向</span>
+      <span><i style="background:#ffaa62"></i>金圈 · 测点</span>
+    </div>
+    <dl id="specs">
+      <dt>SETUP</dt><dd class="chips" id="mf-setup" aria-label="磁铁排列">
+        <button class="chip on" data-setup="single" aria-pressed="true" title="单根条形磁铁">SINGLE</button>
+        <button class="chip" data-setup="unlike" aria-pressed="false" title="相向异极：观察间隙中的磁场连接">UNLIKE</button>
+        <button class="chip" data-setup="like" aria-pressed="false" title="相向同极：观察中点零场与两侧磁力线">LIKE</button>
+      </dd>
+      <dt>FIELD |Bₕ|</dt><dd id="mf-field">—</dd>
+      <dt>Bₕ BEARING</dt><dd id="mf-bearing" title="从台面 +X 轴朝 +Z 轴测量的水平磁场方向">—</dd>
+      <dt>CONFIG</dt><dd id="mf-configuration">SINGLE</dd>
+      <dt>SOURCES</dt><dd>UNIFORM BAR · APPROX.</dd>
+      <dt>UNITS</dt><dd>RELATIVE · a.u.</dd>
+      <dt>FIELD</dt><dd>STATIC · DIRECTION CUES</dd>
+      <dt>MAGNETS</dt><dd>CLAMPED IN PLACE</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b>ALIGNING · STATIC FIELD</b><small id="mf-readout">NEEDLES ALIGNING · DIRECTION CUES</small></div>
+    </div>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">THE EXPERIMENT</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <path d="M10 28 C0 1 60 1 50 28 M10 32 C0 59 60 59 50 32" fill="none" stroke="#71bacb" stroke-width="1"/>
+        <path d="M10 28 C10 12 50 12 50 28 M10 32 C10 48 50 48 50 32" fill="none" stroke="#71bacb" stroke-width=".6"/>
+        <path d="M28 5 32 7 28 9 M28 51 32 53 28 55" fill="none" stroke="#71bacb" stroke-width="1"/>
+        <path d="M10 25 H30 V35 H10 Z" fill="#9d3034"/>
+        <path d="M30 25 H50 V35 H30 Z" fill="#28598e"/>
+        <text x="20" y="32" fill="#fff" text-anchor="middle" font-size="7">N</text>
+        <text x="40" y="32" fill="#fff" text-anchor="middle" font-size="7">S</text>
+      </svg>
+      <ul class="sec-list">
+        <li><b>01</b><span>OUTSIDE FIELD · N TO S</span></li>
+        <li><b>02</b><span>HORIZONTAL COMPASSES</span></li>
+        <li><b>03</b><span>TWO-SOURCE SUPERPOSITION</span></li>
+        <li><b>04</b><span>LIKE POLES · MIDPOINT NULL</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta"><span>STATIC B</span><span>ARROWS = DIRECTION ONLY</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">EXPERIMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="actions">
+        <button class="btn on" data-action="field" aria-pressed="true" title="显示或隐藏静态磁力线及方向箭头"><span class="tx">FIELD</span></button>
+        <button class="btn on" data-action="compass" aria-pressed="true" title="显示或隐藏八个固定在台面的指南针"><span class="tx">COMPASS</span></button>
+        <button class="btn" data-action="flip" title="单磁铁时翻转磁极；双磁铁时翻转右侧磁铁"><span class="tx">FLIP</span></button>
+        <button class="btn" data-action="release" title="从初始参考方向重新释放指南针，保持播放或暂停状态"><span class="tx">RELEASE</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t">FIELD PARAMETERS</span><span class="fill"></span>
+        <button class="chip parameter-reset" id="mf-reset" title="恢复单磁铁、默认测点与显示" aria-label="恢复默认磁场实验">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="mf-gap">
+          <span>FACE GAP</span><output id="mf-gap-value" for="mf-gap">PAIR ONLY</output>
+          <input id="mf-gap" type="range" min="0.18" max="0.90" step="0.01" value="0.42" disabled aria-label="两磁铁相向端面的间距，展示单位">
+        </label>
+        <label class="parameter" for="mf-probe">
+          <span>COMPASS PROBE</span><output id="mf-probe-value" for="mf-probe">#01</output>
+          <input id="mf-probe" type="range" min="1" max="8" step="1" value="1" aria-label="选择金色圆圈标记的指南针测点">
+        </label>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">SELECTED COMPASS · a.u.</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>FIELD Bx</span><b id="mf-bx">—</b></li>
+        <li><span>FIELD By</span><b id="mf-by">—</b></li>
+        <li><span>FIELD Bz</span><b id="mf-bz">—</b></li>
+        <li><span>NEEDLE ERROR</span><b id="mf-error">—</b></li>
+      </ul>
+    </div>
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">NEEDLE RESPONSE · NOT FIELD FLOW</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>SELECTED NEEDLE</span><b id="mf-alignment">ALIGNING</b></div>
+        <div class="cell"><span>RED TIP BEARING</span><b id="mf-direction">—</b></div>
+        <div class="cell"><span>MIDPOINT |B|</span><b id="mf-midpoint">PAIR ONLY</b></div>
+        <div class="cell"><span>VISIBLE LINES</span><b id="mf-line-count">—</b></div>
+      </div>
+      <div id="lane" title="橙色为红针与水平磁场的对齐度，青色为归一化角速度；磁场本身静止不变">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="#ff9a5c" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放 / 暂停（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 0.5 L7 4 L1 7.5 Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 0.5 h2 v7 h-2 Z M5 0.5 h2 v7 h-2 Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:12</span>
+        <span class="transport-note" style="color:var(--mute)">RELEASE / ALIGN / REPEAT</span>
+      </div>
+    </div>
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>MAGNETIZATION</span><b>UNIFORM · FIXED</b></li>
+        <li><span>NEEDLES</span><b>HORIZONTAL B</b></li>
+        <li><span>EARTH FIELD</span><b>IGNORED</b></li>
+        <li><span>MAGNET MOTION</span><b>NOT SOLVED</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+<div id="foot">
+  <span>FIELD SHEET · MAGNETOSTATICS</span>
+  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · L LABELS · D THEME</span>
+  <span>FINITE-BAR APPROXIMATION · RELATIVE UNITS</span>
+</div>
+<div id="loading">REVEALING THE FIELD</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

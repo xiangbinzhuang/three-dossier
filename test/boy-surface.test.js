@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createLook } from '../src/kit/look.js';
 
 import {
   POLE_RADIUS, RIM_LENGTH, SCALE, TAU, areaElement, createRig, normalAt, surface,
@@ -122,6 +123,16 @@ test('surface shading patch is explicit and fails loudly if the shader chunk cha
     () => material.onBeforeCompile({ fragmentShader: 'void main() {}' }),
     /lights_physical_pars_fragment was not found/,
   );
+});
+
+test('switching display modes restores the translucent surface', () => {
+  const look = createLook({ root: rig.root });
+  const glass = body.film.material;
+  assert.ok(glass.isMeshPhysicalMaterial && glass.transparent && !glass.depthWrite);
+  look.setMode('clay');
+  assert.equal(body.film.material, look.CLAY);
+  look.setMode('shaded');
+  assert.equal(body.film.material, glass);
 });
 
 test('bounds cover the film, and the rim/mesh actions toggle only their overlays', () => {

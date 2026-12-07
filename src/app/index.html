@@ -8,7 +8,7 @@
 <title>SAMPLE · TECHNICAL DOSSIER</title>
 <link rel="stylesheet" href="./dossier.css">
 </head>
-<body>
+<body data-env="dark">
 <canvas id="gl"></canvas>
 <svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="labels"></div>
@@ -45,7 +45,7 @@
           <path d="M30 30 L47 13"/><path d="M30 30 L13 19"/><path d="M30 30 L16 45"/>
           <path d="M30 30 L45 44"/>
         </g>
-        <g fill="#1b1a18">
+        <g fill="var(--ink)">
           <circle cx="47" cy="13" r="1.5"/><circle cx="13" cy="19" r="1.5"/>
           <circle cx="16" cy="45" r="1.5"/><circle cx="45" cy="44" r="1.5"/>
           <circle cx="30" cy="30" r="1.7"/>
@@ -67,34 +67,38 @@
     <div>
       <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span><span class="n">03</span></div>
       <div class="btn-grid" id="views">
-        <button class="btn on" data-view="hero"><svg class="ic" fill="none" viewBox="0 0 16 16"><path d="M8 1.8 14 5.2v5.6L8 14.2 2 10.8V5.2z"/><path d="M2 5.2 8 8.6l6-3.4M8 8.6v5.6"/></svg><span class="tx">3/4</span><span class="k">01</span></button>
-        <button class="btn" data-view="front"><svg class="ic" fill="none" viewBox="0 0 16 16"><path d="M3.1 9.8V7.9a4.9 4.9 0 0 1 9.8 0v1.9"/><rect x="1.5" y="9.2" width="3.2" height="4.6" rx="1.3"/><rect x="11.3" y="9.2" width="3.2" height="4.6" rx="1.3"/></svg><span class="tx">PROFILE</span><span class="k">02</span></button>
-        <button class="btn" data-view="side"><svg class="ic" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.4"/><path d="M1.6 8h12.8"/></svg><span class="tx">AXIS</span><span class="k">03</span></button>
-        <button class="btn" data-view="top"><svg class="ic" fill="none" viewBox="0 0 16 16"><rect x="3.4" y="3.4" width="9.2" height="9.2"/><circle cx="8" cy="8" r="1.2"/></svg><span class="tx">PLAN</span><span class="k">04</span></button>
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span><span class="k">01</span></button>
+        <button class="btn" data-view="front" data-icon="profile"><span class="tx">PROFILE</span><span class="k">02</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">AXIS</span><span class="k">03</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span><span class="k">04</span></button>
       </div>
     </div>
     <div>
       <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span><span class="n">04</span></div>
       <div class="btn-grid" id="modes">
-        <button class="btn on" data-mode="shaded"><svg class="ic" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.4" fill="currentColor" stroke="none" opacity=".26"/><circle cx="8" cy="8" r="5.4"/><path d="M5.0 5.05A4.1 4.1 0 0 1 7.5 3.75"/></svg><span class="tx">SHADED</span></button>
-        <button class="btn" data-mode="clay"><svg class="ic" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.4" stroke-dasharray="0.1 2.15"/></svg><span class="tx">CLAY</span></button>
-        <button class="btn" data-mode="xray"><svg class="ic" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.4"/><ellipse cx="8" cy="8" rx="5.4" ry="2.1"/><path d="M8 2.6v10.8"/></svg><span class="tx">X-RAY</span></button>
-        <button class="btn on" data-mode="orbit"><svg class="ic" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6"/><ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(-26 8 8)"/><circle cx="13.6" cy="5.3" r=".85" fill="currentColor" stroke="none"/></svg><span class="tx">ORBIT</span></button>
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn on" data-mode="orbit" data-icon="orbit"><span class="tx">ORBIT</span></button>
       </div>
     </div>
     <div>
       <div class="hd"><span class="t">ASSEMBLY</span><span class="fill"></span><span class="n">08</span></div>
       <div class="btn-grid">
-        <button class="btn" id="btn-explode"><svg class="ic" fill="none" viewBox="0 0 16 16"><path d="M8 7.4V2.1M6.2 3.9 8 2.1l1.8 1.8"/><path d="M6.4 9.6 2.4 13.6M2.4 10.5v3.1h3.1"/><path d="M9.6 9.6l4 4M13.6 10.5v3.1h-3.1"/></svg><span class="tx">EXPLODE</span><span class="k">09</span></button>
-        <button class="btn on" id="btn-callouts"><svg class="ic" fill="none" viewBox="0 0 16 16"><path d="M8.5 2.2h5.3v5.3l-6.3 6.3-5.3-5.3z"/><circle cx="11" cy="5" r="1.1"/></svg><span class="tx">LABELS</span><span class="k">10</span></button>
+        <button class="btn" id="btn-explode" data-icon="explode"><span class="tx">EXPLODE</span><span class="k">09</span></button>
+        <button class="btn on" id="btn-callouts" data-icon="labels"><span class="tx">LABELS</span><span class="k">10</span></button>
       </div>
     </div>
     <div>
       <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span><span class="n">11</span></div>
       <div class="btn-grid" id="envsw">
-        <button class="btn on" data-env="paper"><svg class="ic" fill="none" viewBox="0 0 16 16"><path d="M3.4 2.4h6l3.2 3.2v8H3.4z"/><path d="M9.4 2.4v3.2h3.2"/></svg><span class="tx">PAPER</span></button>
-        <button class="btn" data-env="dark"><svg class="ic" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.4"/><path d="M8 2.6a5.4 5.4 0 0 1 0 10.8z" fill="currentColor" stroke="none"/></svg><span class="tx">DARK FIELD</span></button>
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
       </div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
     </div>
   </div>
 
@@ -176,7 +180,7 @@
 
 <div id="foot">
   <span>SHEET 01 / 01 · SAMPLE DOSSIER</span>
-  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · E EXPLODE · L LABELS · D DARK</span>
+  <span>DRAG TO ORBIT · SPACE PLAY · 1–4 VIEWS · E EXPLODE · L LABELS · D THEME</span>
   <span>2026-01-01 · REV A</span>
 </div>
 <div id="loading">LOADING ASSEMBLY</div>
