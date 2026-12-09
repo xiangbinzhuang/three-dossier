@@ -115,7 +115,7 @@ const framing = productCfg.framing?.auto
 
 /* orbit 与 explode 互相引用（缩放上限要看拆解进度、拆解要改相机目标），
    用一个延后的 getter 打破循环。 */
-let ex;
+let ex, extra;
 const orbit = createOrbit({
   camera: stage.camera,
   canvas: dom.canvas,
@@ -129,6 +129,7 @@ const orbit = createOrbit({
   getExK: () => (ex ? ex.k : 0),
   getExTarget: () => (ex ? ex.target : 0),
   getSpinA: () => rt.spinA,
+  getInteraction: () => extra?.pointerInteraction,
 });
 
 ex = createExplode({
@@ -172,7 +173,6 @@ const hud = createHud({ cfg: productCfg.hud, dom });
 
 /* 产品专属运行时（面罩波纹、参数曲面上的滚球这类）。
    tick、act 和 resize 都可以不实现。 */
-let extra;
 let initializingProduct = true;
 const loop = createLoop({
   stage, orbit, explode: ex, callouts, hud,
@@ -359,6 +359,7 @@ dom.lane.addEventListener('pointermove', (e) => { if (scrub) scrubTo(e.clientX);
 dom.lane.addEventListener('pointerup', () => { scrub = false; });
 
 window.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('button, input, select, textarea, [contenteditable="true"]')) return;
   if (e.code === 'Space' && e.target !== playback.restart && e.target !== interfaceToggle) {
     e.preventDefault();
     setPlaying(!rt.playing);

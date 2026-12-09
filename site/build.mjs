@@ -17,7 +17,7 @@ if ((await readdir(out)).length) {
   throw new Error(`Showcase output directory must be empty: ${out}`);
 }
 
-for (const product of ['sample', 'mobius-band', 'klein', 'boy-surface', 'double-pendulum', 'chladni', 'refraction', 'newton-cradle', 'foucault-pendulum', 'gyroscope', 'torus-knot', 'magnetic-field']) {
+for (const product of ['sample', 'mobius-band', 'klein', 'boy-surface', 'double-pendulum', 'chladni', 'refraction', 'newton-cradle', 'foucault-pendulum', 'gyroscope', 'torus-knot', 'magnetic-field', 'electric-circuit']) {
   execFileSync(process.execPath, [
     join(ROOT, 'tools/build.mjs'),
     '--product', product,
@@ -40,6 +40,7 @@ for (const asset of [
   'media/previews/gyroscope.jpg',
   'media/previews/torus-knot.jpg',
   'media/previews/magnetic-field.jpg',
+  'media/previews/electric-circuit.jpg',
   'media/previews/sample-scene.jpg',
   'media/previews/mobius-band-scene.jpg',
   'media/previews/klein-bottle-scene.jpg',
@@ -52,6 +53,7 @@ for (const asset of [
   'media/previews/gyroscope-scene.jpg',
   'media/previews/torus-knot-scene.jpg',
   'media/previews/magnetic-field-scene.jpg',
+  'media/previews/electric-circuit-scene.jpg',
 ]) {
   const destination = join(out, asset);
   await mkdir(dirname(destination), { recursive: true });

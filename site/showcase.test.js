@@ -30,6 +30,7 @@ test('showcase builds only the public exhibits and linked media', async () => {
       'boy-surface/index.html',
       'chladni/index.html',
       'double-pendulum/index.html',
+      'electric-circuit/index.html',
       'foucault-pendulum/index.html',
       'gyroscope/index.html',
       'index.html',
@@ -41,6 +42,8 @@ test('showcase builds only the public exhibits and linked media', async () => {
       'media/previews/chladni.jpg',
       'media/previews/double-pendulum-scene.jpg',
       'media/previews/double-pendulum.jpg',
+      'media/previews/electric-circuit-scene.jpg',
+      'media/previews/electric-circuit.jpg',
       'media/previews/foucault-pendulum-scene.jpg',
       'media/previews/foucault-pendulum.jpg',
       'media/previews/gyroscope-scene.jpg',
@@ -84,6 +87,7 @@ test('showcase builds only the public exhibits and linked media', async () => {
       ['gyroscope', 'GYROSCOPE · PRECESSION &amp; NUTATION', 'gyroscope', 'Physics'],
       ['torus-knot', 'TORUS KNOT · WINDING STUDY', 'torus-knot', 'Topology'],
       ['magnetic-field', 'MAGNETIC FIELD · FIELD WORKBENCH', 'magnetic-field', 'Physics'],
+      ['electric-circuit', 'ELECTRIC CIRCUIT · DC WORKBENCH', 'electric-circuit', 'Physics'],
     ]) {
       const link = `${product}/index.html`;
       assert.ok(home.includes(`<a class="card" href="${link}">`), `missing gallery link for ${product}`);
@@ -94,9 +98,9 @@ test('showcase builds only the public exhibits and linked media', async () => {
       assert.ok(html.includes(`<title>${title}</title>`), `incorrect product at ${product}/`);
       assert.doesNotMatch(html, /\b(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
     }
-    assert.ok(home.includes('Twelve interactive studies'));
-    assert.ok(home.includes('<strong>12</strong>'));
-    assert.equal([...home.matchAll(/<a class="card" href="/g)].length, 12);
+    assert.ok(home.includes('Thirteen interactive studies'));
+    assert.ok(home.includes('<strong>13</strong>'));
+    assert.equal([...home.matchAll(/<a class="card" href="/g)].length, 13);
     assert.ok(home.includes('src="media/three-dossier-demo.mp4"'));
   } finally {
     await rm(tmp, { recursive: true, force: true });

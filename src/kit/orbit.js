@@ -9,7 +9,9 @@ import { clamp, lerp, easeIO, wrapYaw } from './util.js';
  *   goal —— 目标值，拖拽 / 滚轮 / 预设直接改这一层
  * 分两层是为了「松手后有惯性收敛」而不是硬跟手。
  */
-export function createOrbit({ camera, canvas, framing, presets, initial, onFreeze, getExK, getExTarget, getSpinA }) {
+export function createOrbit({
+  camera, canvas, framing, presets, initial, onFreeze, getExK, getExTarget, getSpinA, getInteraction,
+}) {
   const view = {
     yaw: initial?.yaw ?? 0.46,
     pitch: initial?.pitch ?? 0.10,
@@ -44,6 +46,7 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
   const pointers = new Map();          // pointerId -> { x, y }
   let drag = null;                     // { id, x, y, yaw, pitch }
   let pinch = null;                    // { span, dist }
+  let interaction = null;              // { id, handler }
 
   const spanOf = () => {
     const [a, b] = Array.from(pointers.values());
@@ -51,10 +54,23 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
   };
 
   canvas.addEventListener('pointerdown', (e) => {
+    const handler = pointers.size === 0 ? getInteraction?.() : null;
+    const claimed = !!handler?.start?.(e);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.setPointerCapture(e.pointerId);
-    canvas.classList.add('dragging');
     tween = null;
+    if (claimed) {
+      interaction = { id: e.pointerId, handler };
+      goal.yaw = view.yaw; goal.pitch = view.pitch; goal.dist = view.dist;
+      onFreeze?.();
+      return;
+    }
+    if (interaction) {
+      interaction.handler.end?.(e, true);
+      interaction = null;
+    }
+    if (getInteraction) canvas.style.cursor = '';
+    canvas.classList.add('dragging');
     /* 基准取 `view`（当前实际值），不能取 `goal`：preset tween 还没跑完时
        goal 已经跳到终点，以它为基准会把相机猛拽一下。 */
     if (pointers.size === 1) {
@@ -69,9 +85,16 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!pointers.has(e.pointerId)) return;
+    if (!pointers.has(e.pointerId)) {
+      if (!pointers.size && getInteraction) canvas.style.cursor = getInteraction()?.hover?.(e) || '';
+      return;
+    }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
+    if (interaction) {
+      if (e.pointerId === interaction.id) interaction.handler.move?.(e);
+      return;
+    }
     if (pinch && pointers.size >= 2) {
       const [lo, hi] = zoomLimit();
       // 张开（span 变大）⇒ 距离变小 ⇒ 放大
@@ -83,7 +106,12 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
     goal.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.0052, -0.42, 1.24);
   });
 
-  const liftPointer = (e) => {
+  const liftPointer = (e, cancelled = false) => {
+    if (!pointers.has(e.pointerId)) return;
+    if (interaction?.id === e.pointerId) {
+      interaction.handler.end?.(e, cancelled);
+      interaction = null;
+    }
     if (!pointers.delete(e.pointerId)) return;
     if (pointers.size === 1) {
       const [id, p] = Array.from(pointers.entries())[0];
@@ -94,9 +122,13 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
       drag = { id, x: p.x, y: p.y, yaw: goal.yaw, pitch: goal.pitch };
       pinch = null;
       tween = null;
+    } else if (pointers.size >= 2) {
+      drag = null;
+      pinch = { span: spanOf(), dist: goal.dist };
     } else if (pointers.size === 0) {
       drag = null; pinch = null;
       canvas.classList.remove('dragging');
+      if (getInteraction) canvas.style.cursor = '';
       if (framing.auto && framing.ready) {
         referenceDist = framing.fitDist(getExTarget?.() ?? 0, {
           yaw: goal.yaw, pitch: goal.pitch, spinA: getSpinA?.() ?? 0,
@@ -104,8 +136,12 @@ export function createOrbit({ camera, canvas, framing, presets, initial, onFreez
       }
     }
   };
-  canvas.addEventListener('pointerup', liftPointer);
-  canvas.addEventListener('pointercancel', liftPointer);
+  canvas.addEventListener('pointerup', (e) => liftPointer(e));
+  canvas.addEventListener('pointercancel', (e) => liftPointer(e, true));
+  canvas.addEventListener('lostpointercapture', (e) => liftPointer(e, true));
+  canvas.addEventListener('pointerleave', () => {
+    if (!pointers.size && getInteraction) canvas.style.cursor = '';
+  });
 
   /* 滚轮缩放。上下限收紧到 0.85–1.30 × 基准取景：原来 0.55–1.70 能推到贴脸
      （产品糊满屏、标注字显得太小）或缩成一小坨。这两个值对应「产品占画面

@@ -13,7 +13,7 @@ install step.
 | | |
 |---|---|
 | Interaction | Drag to orbit · wheel / **two-finger pinch** to zoom · three display modes (shaded / clay / x-ray) · explode and reset · callout toggle · paper and dark field · four camera presets |
-| Output | One HTML file with three.js, CSS and JS inlined (790 KB, 209 KB gzipped) |
+| Output | One HTML file with three.js, CSS and JS inlined (about 820 KB, 218 KB gzipped) |
 | Requirements | To view: nothing — open the HTML. To build: Node ≥ 18. The output itself has zero runtime dependencies |
 | Engine | three.js r186 (MIT) |
 
@@ -39,9 +39,9 @@ https://github.com/user-attachments/assets/5d6db569-ad46-4f05-99be-b7001af1a11d
 |---|---|---|
 | [![Foucault pendulum in dark field](media/previews/foucault-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/foucault-pendulum/) | [![Gyroscope in dark field](media/previews/gyroscope.jpg)](https://xiangbinzhuang.github.io/three-dossier/gyroscope/) | [![Torus knot in dark field](media/previews/torus-knot.jpg)](https://xiangbinzhuang.github.io/three-dossier/torus-knot/) |
 
-| Chladni plate | Magnetic field |
-|---|---|
-| [![Chladni plate in dark field](media/previews/chladni.jpg)](https://xiangbinzhuang.github.io/three-dossier/chladni/) | [![Magnetic field workbench in dark field](media/previews/magnetic-field.jpg)](https://xiangbinzhuang.github.io/three-dossier/magnetic-field/) |
+| Chladni plate | Magnetic field | Electric circuit |
+|---|---|---|
+| [![Chladni plate in dark field](media/previews/chladni.jpg)](https://xiangbinzhuang.github.io/three-dossier/chladni/) | [![Magnetic field workbench in dark field](media/previews/magnetic-field.jpg)](https://xiangbinzhuang.github.io/three-dossier/magnetic-field/) | [![Electric circuit workbench in dark field](media/previews/electric-circuit.jpg)](https://xiangbinzhuang.github.io/three-dossier/electric-circuit/) |
 
 ## Run it in 30 seconds
 
@@ -78,7 +78,7 @@ not been built yet is already usable.
 
 ### Publish the showcase
 
-The GitHub Pages workflow builds only the twelve public exhibits and copies the
+The GitHub Pages workflow builds only the thirteen public exhibits and copies the
 selected preview images and video; it does not publish the repository or other
 product slots. Set **Settings → Pages → Build and deployment → Source** to
 **GitHub Actions**, then push to `main` to build and deploy the gallery.
@@ -95,13 +95,14 @@ node site/build.mjs --out examples/showcase
 open examples/showcase/index.html
 ```
 
-The generated gallery opens directly from disk; its scene-only thumbnails link to all twelve exhibits.
+The generated gallery opens directly from disk; its scene-only thumbnails link to all thirteen exhibits.
 Those thumbnails are separate from the README previews, under `media/previews/*-scene.jpg`.
 Scene covers use a 1200 × 600 dark, shaded frame with the turntable paused at zero
 rotation. Every cover uses the same camera direction and lens: yaw -0.65 rad,
 elevation 0.52 rad, a 22-degree vertical field of view, and zero roll.
 Anchor the projected floor-ring ellipse at 50% across and 70% down, rather than
-centering each subject's silhouette. Fit the camera distance to the current
+centering each subject's silhouette; the electric-circuit cover sits slightly higher,
+at 67% down. Fit the camera distance to the current
 visible pose and all three floor rings, not the full motion envelope; do not
 tweak angles per exhibit or stretch the images. Cover-only camera and staging
 adjustments must not change the interactive page's presets.
@@ -135,6 +136,24 @@ changes restart the experiment without changing pause state; the 24-second
 timeline restarts the initial condition rather than claiming a seamless cycle.
 See the [model contract](docs/契约.md) and
 [UT Austin's gyroscopic precession derivation](https://farside.ph.utexas.edu/teaching/336k/lectures/node70.html).
+
+### Electric circuit
+
+Choose **SERIES**, **PARALLEL**, or **DIMMER** to switch between fixed wiring
+layouts. Click the main switch or, in parallel, either branch switch; drag the
+rheostat wiper in dimmer mode. The buttons and slider provide touch and keyboard
+alternatives. The schematic, lamps, ammeter and readings follow the same state.
+
+The ideal supply is 6 V, each lamp is a constant 12 Ω resistor, and the rheostat
+connects 0–24 Ω from its fixed end to the wiper. The filament, warm glass tint, and
+soft local glow are qualitative power cues, not a simulation of a filament's
+temperature-dependent resistance or full optical light transport.
+The insulated holder shows two cells and their series contacts as an illustration
+of the ideal source, not battery chemistry. The ammeter, lamp, and rheostat fixed-end
+connections are enclosed in insulating mounts, and the rheostat wiper has an insulated grip.
+Moving arrows indicate conventional current direction, not electron drift speed;
+the cyan coil section marks the connected wire even when the circuit is open. See the
+[model contract](docs/契约.md).
 
 ### Magnetic field
 

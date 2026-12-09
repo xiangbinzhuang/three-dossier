@@ -27,5 +27,6 @@ import './gyroscope.test.js';
 import './torus-knot.test.js';
 import './chladni.test.js';
 import './magnetic-field.test.js';
+import './electric-circuit.test.js';
 import './controls.test.js';
 import './build-guard.test.js';

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ELECTRIC CIRCUIT · DC WORKBENCH</title>
+<link rel="stylesheet" href="./dossier.css">
+<style>
+#ec-diagram{display:block;width:100%;height:auto;max-height:92px;margin-top:8px;color:var(--ink-2)}
+#ec-diagram text{font:8px sans-serif;fill:var(--ink);stroke:none}
+#ec-diagram .symbol{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#ec-diagram .contact{fill:var(--accent);stroke:none}
+#controls button:disabled{opacity:.42;cursor:not-allowed}
+body.m #specs{width:calc(100% - 155px)}
+body.m #ec-diagram{position:absolute;top:56px;right:0;width:145px;margin:0}
+@media (max-height:710px){body:not(.m) #controls{width:306px}}
+@media (max-height:520px){
+  body.m #ec-diagram{display:none}
+  body.m #controls .circuit-presets{grid-column:span 2}
+}
+</style>
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>PHYSICS / IDEAL DC CIRCUITS</span></div>
+    <h1 class="full-name">ELECTRIC<br>CIRCUIT</h1>
+    <div class="sub">电路实验台 · TOUCH TO EXPLORE</div>
+    <dl id="specs">
+      <dt>SETUP</dt><dd id="ec-preset">DIMMER</dd>
+      <dt>TOTAL CURRENT</dt><dd id="ec-current">—</dd>
+      <dt>LAMPS A / B</dt><dd id="ec-lamp-powers">—</dd>
+      <dt>SUPPLY</dt><dd>6.0 V · IDEAL</dd>
+      <dt>EQUIV. R</dt><dd id="ec-resistance">—</dd>
+      <dt>RHEOSTAT</dt><dd id="ec-rheostat">—</dd>
+      <dt>LAMPS</dt><dd>12 Ω EACH · FIXED</dd>
+      <dt>CURRENT CUES</dt><dd>CONVENTIONAL DIRECTION</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b id="ec-state">CLOSED CIRCUIT</b><small id="ec-readout">A ON · B ON · IDEAL DC</small></div>
+    </div>
+    <svg id="ec-diagram" viewBox="0 0 220 90" role="img" aria-label="滑动调光电路图">
+      <g class="symbol">
+        <path d="M20 41 V16 H42 M62 16 H75 M95 16 H104 M20 49 V75"/>
+        <path d="M12 41 H28 M16 49 H24"/>
+        <line id="ec-diagram-main" x1="42" y1="16" x2="62" y2="16"/>
+        <circle cx="85" cy="16" r="10"/>
+        <g data-diagram="series" display="none">
+          <path d="M104 16 H190 V75 H161 M145 75 H113 M97 75 H20"/>
+          <circle cx="105" cy="75" r="8"/><path d="M100 70 L110 80 M110 70 L100 80"/>
+          <circle cx="153" cy="75" r="8"/><path d="M148 70 L158 80 M158 70 L148 80"/>
+        </g>
+        <g data-diagram="dimmer">
+          <path id="ec-diagram-wiper" d="M104 16 H108 V5 H144 V24 M141 20 L144 24 L147 20"/>
+          <path d="M120 20 l4 -4 4 8 4 -8 4 8 4 -8 4 8 4 -8 4 8 4 -8 4 8 4 -8 4 4"/>
+          <path d="M120 20 H112 V32 H190 V75 H161 M145 75 H113 M97 75 H20"/>
+          <circle cx="105" cy="75" r="8"/><path d="M100 70 L110 80 M110 70 L100 80"/>
+          <circle cx="153" cy="75" r="8"/><path d="M148 70 L158 80 M158 70 L148 80"/>
+          <circle cx="168" cy="20" r="1.5"/>
+        </g>
+        <g data-diagram="parallel" display="none">
+          <path d="M104 16 H113 V61 M113 33 H128 M142 33 H158 M174 33 H190 V61 M113 61 H128 M142 61 H158 M174 61 H190 V75 H20"/>
+          <line id="ec-diagram-a" x1="128" y1="33" x2="142" y2="33"/>
+          <line id="ec-diagram-b" x1="128" y1="61" x2="142" y2="61"/>
+          <circle cx="166" cy="33" r="8"/><path d="M161 28 L171 38 M171 28 L161 38"/>
+          <circle cx="166" cy="61" r="8"/><path d="M161 56 L171 66 M171 56 L161 66"/>
+        </g>
+      </g>
+      <g class="contact"><circle cx="42" cy="16" r="1.8"/><circle cx="62" cy="16" r="1.8"/></g>
+      <text x="82" y="19">A</text><text x="7" y="38">+</text><text x="7" y="54">−</text>
+      <g data-diagram="series" display="none"><text x="102" y="63">A</text><text x="150" y="63">B</text></g>
+      <g data-diagram="dimmer"><text x="102" y="63">A</text><text x="150" y="63">B</text><text x="173" y="23">R</text></g>
+      <g data-diagram="parallel" display="none"><text x="178" y="30">A</text><text x="178" y="58">B</text></g>
+    </svg>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">THE EXPERIMENT</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <g fill="none" stroke="#85d7e8" stroke-width="1.4">
+          <path d="M8 22 V10 H22 M31 10 H49 V49 H8 V38 M3 22 H13 M5 38 H11"/>
+          <path d="M22 10 L31 5"/><circle cx="37" cy="49" r="7"/><path d="M32 44 L42 54 M42 44 L32 54"/>
+        </g>
+      </svg>
+      <ul class="sec-list">
+        <li><b>01</b><span>SERIES / PARALLEL</span></li>
+        <li><b>02</b><span>DRAG THE WIPER</span></li>
+        <li><b>03</b><span>CLICK THE SWITCHES</span></li>
+        <li><b>04</b><span>COMPARE A / B</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta"><span>IDEAL 6 V DC</span><span>ARROWS = DIRECTION</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div class="circuit-presets">
+      <div class="hd"><span class="t">CIRCUIT PRESET</span><span class="fill"></span></div>
+      <div class="btn-grid tri" id="ec-setups" aria-label="选择固定接线">
+        <button class="btn" data-setup="series" aria-pressed="false" title="两灯串联"><span class="tx">SERIES</span></button>
+        <button class="btn" data-setup="parallel" aria-pressed="false" title="两灯并联，各有支路开关"><span class="tx">PARALLEL</span></button>
+        <button class="btn on" data-setup="dimmer" aria-pressed="true" title="两灯与滑动变阻器串联"><span class="tx">DIMMER</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">SWITCHES</span><span class="fill"></span></div>
+      <div class="btn-grid tri" id="actions">
+        <button class="btn on" data-action="main" aria-label="切换总开关" aria-pressed="true"><span class="tx">MAIN ON</span></button>
+        <button class="btn" data-action="branchA" aria-label="切换灯 A 支路开关，仅并联时可用" aria-pressed="true" disabled><span class="tx">A ON</span></button>
+        <button class="btn" data-action="branchB" aria-label="切换灯 B 支路开关，仅并联时可用" aria-pressed="true" disabled><span class="tx">B ON</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t">RHEOSTAT</span><span class="fill"></span>
+        <button class="chip parameter-reset" id="ec-reset" title="恢复默认调光电路" aria-label="恢复默认电路">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="ec-slider">
+          <span>CONNECTED RESISTANCE</span><output id="ec-slider-value" for="ec-slider">12.0 Ω</output>
+          <input id="ec-slider" type="range" min="0" max="1" step="any" value="0.5" aria-label="滑动变阻器接入电阻比例，仅调光模式可用">
+        </label>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">DIRECTION CUES</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">LAMP MEASUREMENTS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>LAMP A · I</span><b id="ec-lamp-a">—</b></li>
+        <li><span>LAMP B · I</span><b id="ec-lamp-b">—</b></li>
+        <li><span>LAMP A · U</span><b id="ec-voltage-a">—</b></li>
+        <li><span>LAMP B · U</span><b id="ec-voltage-b">—</b></li>
+      </ul>
+    </div>
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">STEADY DC · MOVING ARROWS SHOW DIRECTION ONLY</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>SOURCE</span><b>6.0 V</b></div>
+        <div class="cell"><span>SUPPLY POWER</span><b id="ec-source-power">—</b></div>
+        <div class="cell"><span>RHEOSTAT POWER</span><b id="ec-resistor-power">—</b></div>
+        <div class="cell"><span>LAMP MODEL</span><b>FIXED 12 Ω</b></div>
+      </div>
+      <div id="lane" title="橙线表示总电流（满刻度 1 A），青线表示灯 A 功率（满刻度 3 W）；箭头只示意方向">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="#ff9a5c" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放或暂停方向提示（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 0.5 L7 4 L1 7.5 Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 0.5 h2 v7 h-2 Z M5 0.5 h2 v7 h-2 Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:12</span><span class="transport-note">DIRECTION CUES · NOT DRIFT SPEED</span>
+      </div>
+    </div>
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>SUPPLY / WIRES</span><b>IDEAL</b></li>
+        <li><span>LAMP RESISTANCE</span><b>CONSTANT</b></li>
+        <li><span>COIL</span><b>0–24 Ω</b></li>
+        <li><span>LIGHT</span><b>POWER CUE</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+<div id="foot">
+  <span>CIRCUIT SHEET · IDEAL DC</span>
+  <span>CLICK SWITCHES · DRAG WIPER · DRAG EMPTY SPACE TO ORBIT</span>
+  <span>FIXED PRESETS · NOT FREE WIRING</span>
+</div>
+<div id="loading">CONNECTING THE CIRCUIT</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

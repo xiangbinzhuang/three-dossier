@@ -185,6 +185,50 @@ test('resizing keeps the chosen zoom, including an active pinch', () => {
   listeners.pointerup({ pointerId: 1 });
 });
 
+test('object gestures do not orbit, and cancellation or a second finger safely returns to camera gestures', () => {
+  const listeners = {}, calls = [];
+  const canvas = {
+    style: {},
+    addEventListener(type, fn) { listeners[type] = fn; },
+    setPointerCapture() {},
+    classList: { add() {}, remove() {} },
+  };
+  const handler = {
+    start(e) { calls.push(['start', e.pointerId]); return e.claim; },
+    move(e) { calls.push(['move', e.pointerId]); },
+    end(e, cancelled) { calls.push(['end', cancelled]); },
+  };
+  const orbit = createOrbit({
+    camera: new THREE.PerspectiveCamera(), canvas,
+    framing: { auto: false, fitDist: () => 10, baseTY: 0 },
+    presets: {}, getInteraction: () => handler,
+  });
+  const event = (id, x, claim = false) => ({ pointerId: id, clientX: x, clientY: 100, claim });
+  const yaw = orbit.goal.yaw;
+  listeners.pointerdown(event(1, 100, true));
+  listeners.pointermove(event(1, 140));
+  assert.equal(orbit.goal.yaw, yaw);
+  listeners.pointercancel(event(1, 140));
+  assert.deepEqual(calls, [['start', 1], ['move', 1], ['end', true]]);
+  assert.equal(orbit.dragging, false);
+
+  listeners.pointerdown(event(2, 100, true));
+  listeners.pointerdown(event(3, 200));
+  assert.deepEqual(calls.at(-1), ['end', true]);
+  listeners.pointermove(event(3, 240));
+  assert.ok(orbit.goal.dist < 10);
+  const distance = orbit.goal.dist;
+  listeners.pointerdown(event(4, 300));
+  listeners.pointerup(event(2, 100));
+  listeners.pointermove(event(3, 240));
+  assert.equal(orbit.goal.dist, distance);
+  listeners.lostpointercapture(event(4, 300));
+  listeners.pointermove(event(3, 230));
+  assert.notEqual(orbit.goal.yaw, yaw);
+  listeners.pointerup(event(3, 230));
+  assert.equal(orbit.dragging, false);
+});
+
 test('pendulum trajectories stay in the safe area between samples after parameter changes', () => {
   const spin = new THREE.Group();
   const product = createPendulum();
