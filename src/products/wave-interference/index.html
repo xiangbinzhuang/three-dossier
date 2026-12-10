@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WAVE INTERFERENCE · DOUBLE SLIT</title>
+<link rel="stylesheet" href="./dossier.css">
+<style>
+#mast h1{font-size:34px}
+@media (max-width:1180px){body:not(.m) #mast h1{font-size:28px}}
+@media (max-height:710px){body:not(.m) #controls{width:306px}}
+</style>
+</head>
+<body data-env="dark">
+<canvas id="gl"></canvas>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+<div class="layer">
+  <div class="panel" id="mast">
+    <div class="kicker"><i></i><span>PHYSICS / COHERENT WAVES</span></div>
+    <h1 class="full-name">WAVE<br>INTERFERENCE</h1>
+    <div class="sub">水波双缝干涉 · RIPPLE TANK</div>
+    <dl id="specs">
+      <dt>WAVELENGTH λ</dt><dd id="ww-lambda">10.0 cm</dd>
+      <dt>SLIT GAP d</dt><dd id="ww-gap">18.0 cm</dd>
+      <dt>FREQUENCY f</dt><dd id="ww-frequency">2.00 Hz</dd>
+      <dt>WAVE SPEED</dt><dd>0.20 m/s · FIXED</dd>
+      <dt>PERIOD T</dt><dd id="ww-period">0.50 s</dd>
+      <dt>NODE PAIRS</dt><dd id="ww-nodes">2</dd>
+      <dt>SOURCES</dt><dd>IN PHASE · EQUAL AMPLITUDE</dd>
+      <dt>MODEL</dt><dd>IDEAL STEADY-STATE WAVES</dd>
+    </dl>
+    <div id="status">
+      <span class="led"></span>
+      <div><b id="ww-state">RUNNING · IDEAL WAVES</b><small id="ww-readout">EQUAL SOURCES · NO WALL REFLECTION</small></div>
+    </div>
+  </div>
+
+  <div class="panel" id="section">
+    <div class="hd"><span class="t">THE EXPERIMENT</span><span class="fill"></span></div>
+    <div class="sec-row">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <g fill="none" stroke="#85d7e8" stroke-width="1.25">
+          <path d="M5 10 V50 M10 10 V50 M15 10 V50 M20 8 V20 M20 25 V35 M20 40 V52"/>
+          <path d="M25 14 A10 10 0 0 1 25 30 M29 10 A15 15 0 0 1 29 34 M33 6 A20 20 0 0 1 33 38"/>
+          <path d="M25 30 A10 10 0 0 1 25 46 M29 26 A15 15 0 0 1 29 50 M33 22 A20 20 0 0 1 33 54"/>
+        </g>
+      </svg>
+      <ul class="sec-list">
+        <li><b>01</b><span>INCIDENT PLANE WAVE</span></li>
+        <li><b>02</b><span>TWO COHERENT SOURCES</span></li>
+        <li><b>03</b><span>SUPERPOSED WAVE SURFACE</span></li>
+        <li><b>04</b><span>DRAG SLIT HANDLES</span></li>
+      </ul>
+    </div>
+    <div class="sec-meta"><span>STEADY STATE</span><span>IDEALIZED WATER WAVES</span></div>
+  </div>
+
+  <div class="panel controls-extended" id="controls">
+    <div>
+      <div class="hd"><span class="t">CAMERA VIEWS</span><span class="fill"></span></div>
+      <div class="btn-grid" id="views">
+        <button class="btn on" data-view="hero" data-icon="hero"><span class="tx">3/4</span></button>
+        <button class="btn" data-view="front" data-icon="front"><span class="tx">FRONT</span></button>
+        <button class="btn" data-view="side" data-icon="side"><span class="tx">SIDE</span></button>
+        <button class="btn" data-view="top" data-icon="top"><span class="tx">PLAN</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">DISPLAY MODES</span><span class="fill"></span></div>
+      <div class="btn-grid" id="modes">
+        <button class="btn on" data-mode="shaded" data-icon="shaded"><span class="tx">SHADED</span></button>
+        <button class="btn" data-mode="clay" data-icon="clay"><span class="tx">CLAY</span></button>
+        <button class="btn" data-mode="xray" data-icon="xray"><span class="tx">X-RAY</span></button>
+        <button class="btn" id="btn-callouts" data-icon="labels" title="显示或隐藏标注"><span class="tx">LABELS</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">INTERFERENCE</span><span class="fill"></span></div>
+      <div class="btn-grid" id="actions" aria-label="切换节线显示">
+        <button class="btn on" data-action="waves" aria-pressed="true" title="仅显示波面"><span class="tx">WAVES</span></button>
+        <button class="btn" data-action="nodes" aria-pressed="false" title="叠加相消干涉节线"><span class="tx">NODAL LINES</span></button>
+      </div>
+    </div>
+    <div class="parameter-controls">
+      <div class="hd">
+        <span class="t">WAVE PARAMETERS</span><span class="fill"></span>
+        <button class="chip parameter-reset" id="ww-reset" title="恢复默认参数" aria-label="恢复默认波长和缝距">RESET</button>
+      </div>
+      <div class="parameter-list">
+        <label class="parameter" for="ww-wavelength">
+          <span>WAVELENGTH λ</span><output id="ww-wavelength-value" for="ww-wavelength">10.0 cm</output>
+          <input id="ww-wavelength" type="range" min="5.5" max="16" step="0.1" value="10" aria-label="调整波长，单位厘米">
+        </label>
+        <label class="parameter" for="ww-separation">
+          <span>SLIT GAP d</span><output id="ww-separation-value" for="ww-separation">18.0 cm</output>
+          <input id="ww-separation" type="range" min="8" max="32" step="0.1" value="18" aria-label="调整双缝中心间距，单位厘米">
+        </label>
+      </div>
+    </div>
+    <div>
+      <div class="hd"><span class="t">ENVIRONMENT</span><span class="fill"></span></div>
+      <div class="btn-grid" id="envsw">
+        <button class="btn" data-env="paper" data-icon="light"><span class="tx">LIGHT</span></button>
+        <button class="btn on" data-env="dark" data-icon="dark"><span class="tx">DARK</span></button>
+      </div>
+      <div hidden><button id="btn-explode">EXPLODE</button></div>
+    </div>
+    <div class="transport-dock">
+      <div class="hd"><span class="t">WAVE PLAYBACK</span><span class="fill"></span></div>
+      <div data-transport-host></div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div class="panel card" id="front">
+      <div class="hd"><span class="t">WAVE MEASUREMENTS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>WAVELENGTH λ</span><b id="ww-wavelength-readout">10.0 cm</b></li>
+        <li><span>SLIT GAP d</span><b id="ww-gap-readout">18.0 cm</b></li>
+        <li><span>FREQUENCY f</span><b id="ww-frequency-readout">2.00 Hz</b></li>
+        <li><span>NODE PAIRS</span><b id="ww-nodes-readout">2</b></li>
+      </ul>
+    </div>
+    <div class="panel card" id="env">
+      <div class="hd"><span class="t">SURFACE DISPLACEMENT · TWO FIXED PROBES</span><span class="fill"></span></div>
+      <div class="grid">
+        <div class="cell"><span>PROBE A</span><b>CENTERLINE</b></div>
+        <div class="cell"><span>PROBE B</span><b>13 cm OFF AXIS</b></div>
+        <div class="cell"><span>WAVE SPEED</span><b>0.20 m/s</b></div>
+        <div class="cell"><span>HEIGHT</span><b>QUALITATIVE</b></div>
+      </div>
+      <div id="lane" title="橙线与青线分别显示中心线和离轴 13 cm 两处的归一化水面位移">
+        <svg id="laneSvg" viewBox="0 0 600 26" preserveAspectRatio="none">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 18 H600"/></g>
+          <path id="waveA" fill="none" stroke="#ff9a5c" stroke-width="1.1" d=""/>
+          <path id="waveB" fill="none" stroke="#71d9e8" stroke-width=".8" d=""/>
+          <g id="ticks" stroke="var(--line)" stroke-width="1"></g>
+          <path id="head" d="M0 2 V24" stroke="var(--ink)" stroke-width="1.2"/>
+          <circle id="headDot" cx="0" cy="18" r="2.6" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1.1"/>
+        </svg>
+      </div>
+      <div id="transport">
+        <button id="play" title="播放或暂停水波（空格）" aria-label="播放或暂停">
+          <svg class="i-play" viewBox="0 0 8 8"><path d="M1 0.5 L7 4 L1 7.5 Z" fill="var(--paper)"/></svg>
+          <svg class="i-pause" viewBox="0 0 8 8"><path d="M1 0.5 h2 v7 h-2 Z M5 0.5 h2 v7 h-2 Z" fill="var(--paper)"/></svg>
+        </button>
+        <span id="tn">00:00 / 00:10</span><span class="transport-note">IDEAL STEADY-STATE WAVES</span>
+      </div>
+    </div>
+    <div class="panel card" id="stack">
+      <div class="hd"><span class="t">MODEL CONDITIONS</span><span class="fill"></span></div>
+      <ul class="tele">
+        <li><span>SLIT SOURCES</span><b>IN PHASE</b></li>
+        <li><span>AMPLITUDES</span><b>EQUAL</b></li>
+        <li><span>WALL REFLECTIONS</span><b>OMITTED</b></li>
+        <li><span>DISPERSION / LOSS</span><b>OMITTED</b></li>
+      </ul>
+      <div hidden><div id="stackRow"></div></div>
+    </div>
+  </div>
+</div>
+<div id="foot">
+  <span>RIPPLE TANK · COHERENT WAVES</span>
+  <span>DRAG SLIT HANDLES · ADJUST WAVELENGTH · DRAG EMPTY SPACE TO ORBIT</span>
+  <span>IDEAL WAVE MODEL · HEIGHT EXAGGERATED</span>
+</div>
+<div id="loading">PREPARING THE RIPPLE TANK</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

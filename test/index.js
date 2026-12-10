@@ -28,5 +28,6 @@ import './torus-knot.test.js';
 import './chladni.test.js';
 import './magnetic-field.test.js';
 import './electric-circuit.test.js';
+import './wave-interference.test.js';
 import './controls.test.js';
 import './build-guard.test.js';

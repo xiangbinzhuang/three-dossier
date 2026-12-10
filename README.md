@@ -43,6 +43,10 @@ https://github.com/user-attachments/assets/5d6db569-ad46-4f05-99be-b7001af1a11d
 |---|---|---|
 | [![Chladni plate in dark field](media/previews/chladni.jpg)](https://xiangbinzhuang.github.io/three-dossier/chladni/) | [![Magnetic field workbench in dark field](media/previews/magnetic-field.jpg)](https://xiangbinzhuang.github.io/three-dossier/magnetic-field/) | [![Electric circuit workbench in dark field](media/previews/electric-circuit.jpg)](https://xiangbinzhuang.github.io/three-dossier/electric-circuit/) |
 
+| Water-wave interference | | |
+|---|---|---|
+| [![Water-wave double-slit experiment in dark field](media/previews/wave-interference.jpg)](https://xiangbinzhuang.github.io/three-dossier/wave-interference/) | | |
+
 ## Run it in 30 seconds
 
 **To just look at it** — no install, no build, no server:
@@ -78,7 +82,7 @@ not been built yet is already usable.
 
 ### Publish the showcase
 
-The GitHub Pages workflow builds only the thirteen public exhibits and copies the
+The GitHub Pages workflow builds only the fourteen public exhibits and copies the
 selected preview images and video; it does not publish the repository or other
 product slots. Set **Settings → Pages → Build and deployment → Source** to
 **GitHub Actions**, then push to `main` to build and deploy the gallery.
@@ -95,7 +99,7 @@ node site/build.mjs --out examples/showcase
 open examples/showcase/index.html
 ```
 
-The generated gallery opens directly from disk; its scene-only thumbnails link to all thirteen exhibits.
+The generated gallery opens directly from disk; its scene-only thumbnails link to all fourteen exhibits.
 Those thumbnails are separate from the README previews, under `media/previews/*-scene.jpg`.
 Scene covers use a 1200 × 600 dark, shaded frame with the turntable paused at zero
 rotation. Every cover uses the same camera direction and lens: yaw -0.65 rad,
@@ -154,6 +158,30 @@ connections are enclosed in insulating mounts, and the rheostat wiper has an ins
 Moving arrows indicate conventional current direction, not electron drift speed;
 the cyan coil section marks the connected wire even when the circuit is open. See the
 [model contract](docs/契约.md).
+
+### Water-wave interference
+
+Plane waves reach a barrier with two openings. Adjust wavelength (5.5–16 cm) and
+center-to-center slit spacing (8–32 cm), or drag either brass slit handle.
+**NODAL LINES** shows the calculated destructive-interference loci; their count
+is the theoretical number of pairs before clipping to the tank.
+
+The teaching model superposes two equal-amplitude, in-phase point sources at the
+openings. Wave speed is fixed at 0.20 m/s, so frequency follows `f = v / λ`.
+The water surface is a deforming three-dimensional mesh, with a transparent body
+that extends to the tank floor. Its height and the two probe graphs use the summed
+wave; the displayed wave height is exaggerated for visibility.
+The floor and water body use qualitative light and depth cues derived from the
+surface, not a full caustics simulation. Fine reflection detail is cosmetic and
+does not change the wave displacement or nodal lines.
+The steady-state approximation omits slit-width
+diffraction envelopes, distance attenuation, wall reflections, viscosity and
+water-wave dispersion; it is not a fluid simulation.
+
+The timeline loops after 20 complete wave periods without a phase jump. Changing
+parameters preserves the current cycle position and play/pause state. See the
+[model contract](docs/契约.md) and
+[ripple-tank interference reference](https://www.physicsclassroom.com/tutorial/light-waves-and-colors/two-point-source-interference-youngs-equations/anatomy-of-a-two-point-source-interference-pattern).
 
 ### Magnetic field
 

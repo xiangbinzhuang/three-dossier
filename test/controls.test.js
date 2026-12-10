@@ -153,6 +153,7 @@ test('built-in templates connect common controls to the shared module', () => {
     '../src/products/torus-knot/index.html',
     '../src/products/chladni/index.html',
     '../src/products/electric-circuit/index.html',
+    '../src/products/wave-interference/index.html',
   ];
   for (const template of templates) {
     const html = readFileSync(new URL(template, import.meta.url), 'utf8');

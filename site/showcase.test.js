@@ -63,12 +63,15 @@ test('showcase builds only the public exhibits and linked media', async () => {
       'media/previews/sample.jpg',
       'media/previews/torus-knot-scene.jpg',
       'media/previews/torus-knot.jpg',
+      'media/previews/wave-interference-scene.jpg',
+      'media/previews/wave-interference.jpg',
       'media/three-dossier-demo.mp4',
       'mobius-band/index.html',
       'newton-cradle/index.html',
       'refraction/index.html',
       'sample/index.html',
       'torus-knot/index.html',
+      'wave-interference/index.html',
     ]);
 
     const homePath = join(out, 'index.html');
@@ -88,6 +91,7 @@ test('showcase builds only the public exhibits and linked media', async () => {
       ['torus-knot', 'TORUS KNOT · WINDING STUDY', 'torus-knot', 'Topology'],
       ['magnetic-field', 'MAGNETIC FIELD · FIELD WORKBENCH', 'magnetic-field', 'Physics'],
       ['electric-circuit', 'ELECTRIC CIRCUIT · DC WORKBENCH', 'electric-circuit', 'Physics'],
+      ['wave-interference', 'WAVE INTERFERENCE · DOUBLE SLIT', 'wave-interference', 'Physics'],
     ]) {
       const link = `${product}/index.html`;
       assert.ok(home.includes(`<a class="card" href="${link}">`), `missing gallery link for ${product}`);
@@ -98,9 +102,9 @@ test('showcase builds only the public exhibits and linked media', async () => {
       assert.ok(html.includes(`<title>${title}</title>`), `incorrect product at ${product}/`);
       assert.doesNotMatch(html, /\b(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
     }
-    assert.ok(home.includes('Thirteen interactive studies'));
-    assert.ok(home.includes('<strong>13</strong>'));
-    assert.equal([...home.matchAll(/<a class="card" href="/g)].length, 13);
+    assert.ok(home.includes('Fourteen interactive studies'));
+    assert.ok(home.includes('<strong>14</strong>'));
+    assert.equal([...home.matchAll(/<a class="card" href="/g)].length, 14);
     assert.ok(home.includes('src="media/three-dossier-demo.mp4"'));
   } finally {
     await rm(tmp, { recursive: true, force: true });
