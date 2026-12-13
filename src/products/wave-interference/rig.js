@@ -9,15 +9,24 @@ export const FLOOR_SCALE = 1.95;
 export const BASE_RADIUS = 1.70;
 export const WATER_Y = 0.535;
 export const BARRIER_X = MODEL.barrierX * WORLD_SCALE;
-export const DISPLAY_AMPLITUDE = 0.018;
+export const DISPLAY_AMPLITUDE = 0.025;
 const TANK_LENGTH = MODEL.length * WORLD_SCALE;
 const TANK_WIDTH = MODEL.width * WORLD_SCALE;
 const WATER_LENGTH = TANK_LENGTH - 0.016, WATER_WIDTH = TANK_WIDTH - 0.016;
 const WATER_BOTTOM = 0.338;
 const WALL_BOTTOM = 0.285, WALL_TOP = 0.705;
 const BARRIER_HEIGHT = WALL_TOP - WALL_BOTTOM;
-const GRID_X = 192, GRID_Z = 120;
+const GRID_X = 256, GRID_Z = 120;
+const BED_GRID_X = GRID_X / 2, BED_GRID_Z = GRID_Z / 2;
+const SIDE_DEPTH_SEGMENTS = 6;
+const WATER_EDGE_RADIUS = 0.05;
 const NODE_SAMPLES = 120;
+
+function refractedLight(hxx, hzz, hxz, lens) {
+  const area = (1 + lens * hxx) * (1 + lens * hzz) - lens * lens * hxz * hxz;
+  const focus = THREE.MathUtils.clamp(1 / Math.max(0.45, Math.abs(area)), 0.55, 1.8) - 1;
+  return 1 + focus / (1 + Math.abs(focus));
+}
 
 function createWaterNormalMap() {
   const size = 128, pixels = new Uint8Array(size * size * 4);
@@ -58,21 +67,20 @@ export function createRig() {
       opacity: 0.14, depthWrite: false, side: THREE.DoubleSide,
     }),
     water: new THREE.MeshPhysicalMaterial({
-      color: 0xc6f4f8, metalness: 0, roughness: 0.08, transmission: 1,
+      color: 0xc6f4f8, metalness: 0, roughness: 0.14, transmission: 1,
       ior: 1.333, thickness: WATER_Y - WATER_BOTTOM, attenuationColor: 0x329eaf,
       attenuationDistance: 0.45, envMapIntensity: 0.7,
-      normalMap: waterNormalMap, normalScale: new THREE.Vector2(0.4, 0.4),
+      normalMap: waterNormalMap, normalScale: new THREE.Vector2(0.12, 0.12),
       transparent: true, opacity: 0.8, depthWrite: false,
-    }),
-    waterSides: new THREE.MeshPhysicalMaterial({
-      color: 0xc6f4f8, metalness: 0, roughness: 0.18, transmission: 1,
-      ior: 1.333, thickness: WATER_Y - WATER_BOTTOM, attenuationColor: 0x329eaf,
-      attenuationDistance: 0.45, depthWrite: false, vertexColors: true,
     }),
     waterBed: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.68 }),
     glassEdges: new THREE.LineBasicMaterial({ color: 0xace6f2, transparent: true, opacity: 0.75 }),
     nodes: new THREE.LineBasicMaterial({ color: 0xffc97c, transparent: true, opacity: 0.9, depthWrite: false }),
   };
+  mat.waterSides = mat.water.clone();
+  mat.waterSides.roughness = 0.08;
+  mat.waterSides.normalMap = null;
+  mat.waterSides.vertexColors = true;
   function mesh(geometry, material, x = 0, y = 0, z = 0, parent = root) {
     const object = new THREE.Mesh(geometry, material);
     object.position.set(x, y, z);
@@ -154,8 +162,17 @@ export function createRig() {
   surface.userData.preserveAppearance = true;
   surface.renderOrder = 1;
   const coefficients = new Float32Array(position.count * 2);
-  const bedGeometry = new THREE.PlaneGeometry(WATER_LENGTH, WATER_WIDTH, GRID_X, GRID_Z).rotateX(-Math.PI / 2);
-  const bedColors = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3);
+  const heights = new Float32Array(position.count);
+  const edgeDrop = new Float32Array(position.count);
+  for (let i = 0; i < position.count; i++) {
+    const distance = Math.min(WATER_LENGTH / 2 - Math.abs(position.getX(i)),
+      WATER_WIDTH / 2 - Math.abs(position.getZ(i)));
+    const t = 1 - THREE.MathUtils.clamp(distance / WATER_EDGE_RADIUS, 0, 1);
+    edgeDrop[i] = WATER_EDGE_RADIUS * (1 - Math.sqrt(1 - t * t));
+  }
+  const bedGeometry = new THREE.PlaneGeometry(WATER_LENGTH, WATER_WIDTH, BED_GRID_X, BED_GRID_Z)
+    .rotateX(-Math.PI / 2);
+  const bedColors = new THREE.BufferAttribute(new Float32Array(bedGeometry.getAttribute('position').count * 3), 3);
   bedColors.setUsage(THREE.DynamicDrawUsage);
   bedGeometry.setAttribute('color', bedColors);
   const waterBed = mesh(bedGeometry, mat.waterBed, 0, WATER_BOTTOM + 0.0002, 0);
@@ -170,15 +187,24 @@ export function createRig() {
   for (let row = 1; row <= GRID_Z; row++) perimeter.push(row * stride + GRID_X);
   for (let col = GRID_X - 1; col >= 0; col--) perimeter.push(GRID_Z * stride + col);
   for (let row = GRID_Z - 1; row > 0; row--) perimeter.push(row * stride);
+  const sideVertex = new Int32Array(position.count).fill(-1);
+  perimeter.forEach((vertex, i) => { sideVertex[vertex] = i; });
+  const sideCurvature = new Float32Array(perimeter.length * 3);
   const sideGeometry = new THREE.BufferGeometry();
-  const sidePositions = new THREE.BufferAttribute(new Float32Array(perimeter.length * 2 * 3), 3);
-  const sideColors = new THREE.BufferAttribute(new Float32Array(perimeter.length * 2 * 3), 3);
+  const sideStride = SIDE_DEPTH_SEGMENTS + 1;
+  const sidePositions = new THREE.BufferAttribute(new Float32Array(perimeter.length * sideStride * 3), 3);
+  const sideColors = new THREE.BufferAttribute(new Float32Array(perimeter.length * sideStride * 3), 3);
   const sideIndices = [];
   for (let i = 0; i < perimeter.length; i++) {
     const vertex = perimeter[i], next = (i + 1) % perimeter.length;
-    sidePositions.setXYZ(2 * i, position.getX(vertex), 0, position.getZ(vertex));
-    sidePositions.setXYZ(2 * i + 1, position.getX(vertex), WATER_BOTTOM - WATER_Y, position.getZ(vertex));
-    sideIndices.push(2 * i, 2 * next, 2 * i + 1, 2 * i + 1, 2 * next, 2 * next + 1);
+    for (let depth = 0; depth <= SIDE_DEPTH_SEGMENTS; depth++) {
+      const current = i * sideStride + depth, adjacent = next * sideStride + depth;
+      sidePositions.setXYZ(current, position.getX(vertex),
+        (WATER_BOTTOM - WATER_Y) * depth / SIDE_DEPTH_SEGMENTS, position.getZ(vertex));
+      if (depth < SIDE_DEPTH_SEGMENTS) {
+        sideIndices.push(current, adjacent, current + 1, current + 1, adjacent, adjacent + 1);
+      }
+    }
   }
   sidePositions.setUsage(THREE.DynamicDrawUsage);
   sideColors.setUsage(THREE.DynamicDrawUsage);
@@ -186,6 +212,10 @@ export function createRig() {
   sideGeometry.setAttribute('color', sideColors);
   sideGeometry.setIndex(sideIndices);
   sideGeometry.computeVertexNormals();
+  const sideNormals = sideGeometry.getAttribute('normal');
+  const baseSideNormals = sideNormals.array.slice();
+  const depthDecay = new Float32Array(sideStride);
+  const anchoredDecay = new Float32Array(sideStride);
   const waterSides = mesh(sideGeometry, mat.waterSides, 0, WATER_Y, 0);
   waterSides.name = 'water-volume-sides';
   waterSides.castShadow = false;
@@ -271,10 +301,11 @@ export function createRig() {
     const p = position.array, n = normal.array, c = bedColors.array;
     for (let i = 0; i < position.count; i++) {
       const height = coefficients[2 * i] * cosTime + coefficients[2 * i + 1] * sinTime;
-      p[3 * i + 1] = height * DISPLAY_AMPLITUDE;
+      heights[i] = height * DISPLAY_AMPLITUDE;
+      p[3 * i + 1] = heights[i] - edgeDrop[i];
     }
     const invX = GRID_X / WATER_LENGTH, invZ = GRID_Z / WATER_WIDTH;
-    const lens = (WATER_Y - WATER_BOTTOM) * (1 - 1 / mat.water.ior);
+    const refraction = 1 - 1 / mat.water.ior;
     for (let row = 0; row <= GRID_Z; row++) {
       for (let col = 0; col <= GRID_X; col++) {
         const index = row * stride + col;
@@ -288,32 +319,57 @@ export function createRig() {
         n[3 * index] = -dx * inverseLength;
         n[3 * index + 1] = inverseLength;
         n[3 * index + 2] = -dz * inverseLength;
-        const hxx = (p[3 * left + 1] - 2 * p[3 * index + 1] + p[3 * right + 1]) * invX * invX;
-        const hzz = (p[3 * back + 1] - 2 * p[3 * index + 1] + p[3 * front + 1]) * invZ * invZ;
-        const topLeft = Math.max(0, row - 1) * stride + Math.max(0, col - 1);
-        const topRight = Math.max(0, row - 1) * stride + Math.min(GRID_X, col + 1);
-        const bottomLeft = Math.min(GRID_Z, row + 1) * stride + Math.max(0, col - 1);
-        const bottomRight = Math.min(GRID_Z, row + 1) * stride + Math.min(GRID_X, col + 1);
-        const hxz = (p[3 * bottomRight + 1] - p[3 * bottomLeft + 1] -
-          p[3 * topRight + 1] + p[3 * topLeft + 1]) * invX * invZ * 0.25;
+        const sideIndex = sideVertex[index], isBedSample = row % 2 === 0 && col % 2 === 0;
+        if (sideIndex < 0 && !isBedSample) continue;
+        const curvatureRow = THREE.MathUtils.clamp(row, 1, GRID_Z - 1);
+        const curvatureCol = THREE.MathUtils.clamp(col, 1, GRID_X - 1);
+        const center = curvatureRow * stride + curvatureCol;
+        const hxx = (heights[center - 1] - 2 * heights[center] + heights[center + 1]) * invX * invX;
+        const hzz = (heights[center - stride] - 2 * heights[center] + heights[center + stride]) * invZ * invZ;
+        const hxz = (heights[center + stride + 1] - heights[center + stride - 1] -
+          heights[center - stride + 1] + heights[center - stride - 1]) * invX * invZ * 0.25;
+        if (sideIndex >= 0) {
+          sideCurvature[3 * sideIndex] = hxx;
+          sideCurvature[3 * sideIndex + 1] = hzz;
+          sideCurvature[3 * sideIndex + 2] = hxz;
+        }
+        if (!isBedSample) continue;
         // A shallow-water refraction Jacobian gives a qualitative caustic on the tank floor.
-        const area = (1 - lens * hxx) * (1 - lens * hzz) - lens * lens * hxz * hxz;
+        const lens = (WATER_Y - WATER_BOTTOM + heights[index]) * refraction;
         const intensity = Math.abs(p[3 * index] - BARRIER_X) < 0.035
-          ? 1 : THREE.MathUtils.clamp(1 / Math.max(0.45, Math.abs(area)), 0.55, 1.8);
+          ? 1 : refractedLight(hxx, hzz, hxz, lens);
         const light = 1 + 1.05 * (intensity - 1);
-        c[3 * index] = bedColor.r * light;
-        c[3 * index + 1] = bedColor.g * light;
-        c[3 * index + 2] = bedColor.b * light;
+        const bedIndex = (row / 2) * (BED_GRID_X + 1) + col / 2;
+        c[3 * bedIndex] = bedColor.r * light;
+        c[3 * bedIndex + 1] = bedColor.g * light;
+        c[3 * bedIndex + 2] = bedColor.b * light;
       }
     }
     for (let i = 0; i < perimeter.length; i++) {
       const vertex = perimeter[i];
-      sidePositions.setY(2 * i, p[3 * vertex + 1]);
-      const focus = THREE.MathUtils.clamp((c[3 * vertex] / bedColor.r - 1) * 0.6, -0.25, 0.25);
-      const topLight = 1 + focus, bottomLight = 1 + 0.5 * focus;
-      sideColors.setXYZ(2 * i, sideTopColor.r * topLight, sideTopColor.g * topLight, sideTopColor.b * topLight);
-      sideColors.setXYZ(2 * i + 1,
-        sideBottomColor.r * bottomLight, sideBottomColor.g * bottomLight, sideBottomColor.b * bottomLight);
+      const height = heights[vertex], depth = WATER_Y - WATER_BOTTOM + height;
+      const hxx = sideCurvature[3 * i], hzz = sideCurvature[3 * i + 1], hxz = sideCurvature[3 * i + 2];
+      for (let layer = 0; layer <= SIDE_DEPTH_SEGMENTS; layer++) {
+        const t = layer / SIDE_DEPTH_SEGMENTS, index = i * sideStride + layer;
+        sidePositions.setY(index, height * anchoredDecay[layer] - edgeDrop[vertex] * (1 - t) +
+          (WATER_BOTTOM - WATER_Y) * t);
+        const blend = Math.max(0, 1 - layer / 2), normalIndex = 3 * index, surfaceIndex = 3 * vertex;
+        const nx = THREE.MathUtils.lerp(baseSideNormals[normalIndex], n[surfaceIndex], blend);
+        const ny = THREE.MathUtils.lerp(baseSideNormals[normalIndex + 1], n[surfaceIndex + 1], blend);
+        const nz = THREE.MathUtils.lerp(baseSideNormals[normalIndex + 2], n[surfaceIndex + 2], blend);
+        const normalLength = 1 / Math.hypot(nx, ny, nz);
+        sideNormals.setXYZ(index, nx * normalLength, ny * normalLength, nz * normalLength);
+        // A side view integrates refracted light along a short path even at the waterline.
+        const lens = depth * refraction * (0.25 + 0.75 * t);
+        const intensity = Math.abs(p[3 * vertex] - BARRIER_X) < 0.035
+          ? 1 : refractedLight(hxx, hzz, hxz, lens);
+        const light = 1 + 0.9 * (intensity - 1);
+        const waveLight = 1 + 0.2 * height / DISPLAY_AMPLITUDE * depthDecay[layer];
+        sideColors.setXYZ(index,
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(sideTopColor.r, sideBottomColor.r, t) * light, 1, blend) * waveLight,
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(sideTopColor.g, sideBottomColor.g, t) * light, 1, blend) * waveLight,
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(sideTopColor.b, sideBottomColor.b, t) * light, 1, blend) * waveLight);
+      }
     }
     waterNormalMap.offset.set(0.12 * sinTime, 0.08 * (1 - cosTime));
     paddle.position.x = paddleX + 0.014 * Math.sin(
@@ -324,10 +380,18 @@ export function createRig() {
     bedColors.needsUpdate = true;
     sidePositions.needsUpdate = true;
     sideColors.needsUpdate = true;
+    sideNormals.needsUpdate = true;
   }
 
   function setExperiment(next) {
     experiment = createExperiment(next);
+    const k = 2 * Math.PI / (experiment.wavelength * WORLD_SCALE);
+    const depth = WATER_Y - WATER_BOTTOM, bottomDecay = Math.exp(-k * depth);
+    for (let layer = 0; layer <= SIDE_DEPTH_SEGMENTS; layer++) {
+      const t = layer / SIDE_DEPTH_SEGMENTS;
+      depthDecay[layer] = Math.exp(-k * depth * t);
+      anchoredDecay[layer] = depthDecay[layer] - t * bottomDecay;
+    }
     const halfGap = experiment.separation * WORLD_SCALE / 2;
     const halfSlit = MODEL.slitWidth * WORLD_SCALE / 2;
     const boundaries = [

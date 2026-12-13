@@ -170,10 +170,11 @@ The teaching model superposes two equal-amplitude, in-phase point sources at the
 openings. Wave speed is fixed at 0.20 m/s, so frequency follows `f = v / λ`.
 The water surface is a deforming three-dimensional mesh, with a transparent body
 that extends to the tank floor. Its height and the two probe graphs use the summed
-wave; the displayed wave height is exaggerated for visibility.
-The floor and water body use qualitative light and depth cues derived from the
-surface, not a full caustics simulation. Fine reflection detail is cosmetic and
-does not change the wave displacement or nodal lines.
+wave; the displayed wave height is exaggerated for visibility. The rounded waterline
+and wavelength-dependent fading of motion below it are visual approximations.
+The floor and water body use qualitative refracted-light cues derived from the
+surface curvature and water depth, not a full caustics simulation. Fine reflection
+detail is cosmetic and does not change the wave displacement or nodal lines.
 The steady-state approximation omits slit-width
 diffraction envelopes, distance attenuation, wall reflections, viscosity and
 water-wave dispersion; it is not a fluid simulation.

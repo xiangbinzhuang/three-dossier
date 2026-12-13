@@ -76,7 +76,8 @@ test('slit geometry, wave surface and nodal overlay follow the same experiment',
 
     body.setFrame(0.27);
     const position = body.surface.geometry.getAttribute('position');
-    for (const index of [213, Math.floor(position.count / 2), position.count - 215]) {
+    const stride = body.surface.geometry.parameters.widthSegments + 1;
+    for (const index of [stride * 8 + 120, Math.floor(position.count / 2), position.count - stride * 8 - 121]) {
       const x = position.getX(index) / WORLD_SCALE - MODEL.barrierX;
       const z = position.getZ(index) / WORLD_SCALE;
       near(position.getY(index), DISPLAY_AMPLITUDE * waveHeight(experiment, x, z, 0.27), 1e-7);
@@ -102,19 +103,31 @@ test('water has a closed depth and its four sides follow the moving surface', ()
   const surface = body.surface.geometry.getAttribute('position');
   const sides = body.waterSides.geometry.getAttribute('position');
   const sideColors = body.waterSides.geometry.getAttribute('color');
+  const sideNormals = body.waterSides.geometry.getAttribute('normal');
+  const surfaceNormals = body.surface.geometry.getAttribute('normal');
   const floor = new THREE.Box3().setFromObject(root.getObjectByName('tank-floor'));
   const bottom = body.waterBottom.position.y;
+  const layers = sides.count / body.perimeter.length;
   near(bottom, floor.max.y, 1e-6);
   assert.ok(body.surface.position.y - bottom > DISPLAY_AMPLITUDE);
-  assert.equal(body.waterSides.geometry.index.count, body.perimeter.length * 6);
+  assert.equal(body.waterSides.geometry.index.count, body.perimeter.length * (layers - 1) * 6);
   for (const time of [0, 0.13, 0.32]) {
     body.setFrame(time);
     for (let i = 0; i < body.perimeter.length; i++) {
       const top = body.perimeter[i];
-      near(sides.getX(2 * i), surface.getX(top), 1e-6);
-      near(sides.getZ(2 * i), surface.getZ(top), 1e-6);
-      near(sides.getY(2 * i), surface.getY(top), 1e-6);
-      near(body.waterSides.position.y + sides.getY(2 * i + 1), bottom, 1e-6);
+      for (let layer = 0; layer < layers; layer++) {
+        const side = i * layers + layer, t = layer / (layers - 1);
+        near(sides.getX(side), surface.getX(top), 1e-6);
+        near(sides.getZ(side), surface.getZ(top), 1e-6);
+        if (layer === 0) {
+          near(sides.getY(side), surface.getY(top), 1e-6);
+          near(sideNormals.getX(side), surfaceNormals.getX(top), 1e-6);
+          near(sideNormals.getY(side), surfaceNormals.getY(top), 1e-6);
+          near(sideNormals.getZ(side), surfaceNormals.getZ(top), 1e-6);
+        } else if (t === 1) {
+          near(body.waterSides.position.y + sides.getY(side), bottom, 1e-6);
+        }
+      }
     }
   }
   body.setFrame(0.13);
@@ -122,7 +135,7 @@ test('water has a closed depth and its four sides follow the moving surface', ()
   const light = body.waterBed.geometry.getAttribute('color').array.slice();
   const volumeLight = sideColors.array.slice();
   const reflectionOffset = body.surface.material.normalMap.offset.clone();
-  assert.notEqual(sideColors.getY(0), sideColors.getY(1), 'water changes color with depth');
+  assert.notEqual(sideColors.getY(0), sideColors.getY(layers - 1), 'water changes color with depth');
   body.setFrame(0.13 + wavePeriod(body.experiment));
   near(sides.getY(0), edgeHeight, 1e-6);
   near(body.paddle.position.x, paddle, 1e-10);
@@ -140,6 +153,43 @@ test('water has a closed depth and its four sides follow the moving surface', ()
   look.setMode('xray');
   assert.equal(body.waterSides.layers.mask, 1);
   assert.equal(body.waterBottom.layers.mask, 1);
+});
+
+test('waterline curvature and underwater wave motion fade smoothly with depth', () => {
+  const { body } = createRig();
+  const surface = body.surface.geometry.getAttribute('position');
+  const sides = body.waterSides.geometry.getAttribute('position');
+  const layers = sides.count / body.perimeter.length;
+  const geometry = body.surface.geometry.parameters;
+  const row = Math.floor(geometry.heightSegments / 2), stride = geometry.widthSegments + 1;
+  const samples = [];
+  for (const wavelength of [MODEL.minWavelength, MODEL.maxWavelength]) {
+    body.setExperiment(createExperiment({ wavelength }));
+    body.setFrame(0);
+    const first = sides.array.slice();
+    const before = surface.array.slice();
+    body.setFrame(wavePeriod(body.experiment) / 2);
+    const side = body.perimeter.findIndex((_, i) =>
+      Math.abs(first[3 * i * layers + 1] - sides.getY(i * layers)) > 0.02);
+    assert.ok(side >= 0);
+    const movement = Array.from({ length: layers }, (_, layer) =>
+      Math.abs(first[3 * (side * layers + layer) + 1] - sides.getY(side * layers + layer)));
+    for (let layer = 1; layer < layers; layer++) {
+      assert.ok(movement[layer] < movement[layer - 1], `movement should fade at depth ${layer}`);
+    }
+    near(movement[layers - 1], 0, 1e-6);
+    samples.push(movement[2] / movement[0]);
+
+    const edge = row * stride;
+    const center = row * stride + 10;
+    const edgeWave = DISPLAY_AMPLITUDE * waveHeight(body.experiment,
+      surface.getX(edge) / WORLD_SCALE - MODEL.barrierX, surface.getZ(edge) / WORLD_SCALE, 0);
+    const centerWave = DISPLAY_AMPLITUDE * waveHeight(body.experiment,
+      surface.getX(center) / WORLD_SCALE - MODEL.barrierX, surface.getZ(center) / WORLD_SCALE, 0);
+    assert.ok(edgeWave - before[3 * edge + 1] > 0.04, 'waterline bends smoothly below the wave');
+    near(centerWave, before[3 * center + 1], 1e-7);
+  }
+  assert.ok(samples[0] < samples[1], 'shorter waves fade faster');
 });
 
 test('surface slopes change on both sides of the barrier as the waves move', () => {
@@ -164,6 +214,66 @@ test('surface slopes change on both sides of the barrier as the waves move', () 
   }
   assert.ok(maximum.incident > 0.05);
   assert.ok(maximum.transmitted > 0.05);
+});
+
+test('incident waves stay rounded at the shortest wavelength and have visible height', () => {
+  const { body } = createRig();
+  const geometry = body.surface.geometry;
+  const position = geometry.getAttribute('position');
+  const stride = geometry.parameters.widthSegments + 1;
+  const row = Math.floor(geometry.parameters.heightSegments / 2);
+  body.setExperiment(createExperiment({ wavelength: MODEL.minWavelength }));
+  body.setFrame(0.13);
+  let maximumError = 0;
+  for (let col = 0; col < stride - 1; col++) {
+    const left = row * stride + col, right = left + 1;
+    if (col < 6 || position.getX(right) >= BARRIER_X - 0.05) continue;
+    const x = (position.getX(left) + position.getX(right)) / (2 * WORLD_SCALE) - MODEL.barrierX;
+    const z = position.getZ(left) / WORLD_SCALE;
+    const expected = DISPLAY_AMPLITUDE * waveHeight(body.experiment, x, z, body.time);
+    maximumError = Math.max(maximumError, Math.abs((position.getY(left) + position.getY(right)) / 2 - expected));
+  }
+  assert.ok(maximumError < DISPLAY_AMPLITUDE * 0.018, `wave interpolation error ${maximumError}`);
+
+  body.setExperiment(createExperiment());
+  body.setFrame(0.13);
+  const heights = [];
+  for (let col = 0; col < stride; col++) {
+    const index = row * stride + col;
+    if (position.getX(index) < BARRIER_X - 0.05) heights.push(position.getY(index));
+  }
+  assert.ok(Math.max(...heights) - Math.min(...heights) > 0.048, 'incident crests have visible height');
+});
+
+test('refracted light converges below crests and develops through the water depth', () => {
+  const { body } = createRig();
+  body.setFrame(0.13);
+  const surface = body.surface.geometry.getAttribute('position');
+  const floor = body.waterBed.geometry.getAttribute('color');
+  const floorPosition = body.waterBed.geometry.getAttribute('position');
+  const sides = body.waterSides.geometry.getAttribute('color');
+  const layers = sides.count / body.perimeter.length;
+  assert.ok(layers >= 5, 'underwater lighting is sampled at intermediate depths');
+  const farSide = body.surface.geometry.parameters.height / 2;
+  const incident = body.perimeter
+    .map((vertex, side) => ({ vertex, side }))
+    .filter(({ vertex }) => Math.abs(surface.getZ(vertex) - farSide) < 1e-6 &&
+      surface.getX(vertex) < BARRIER_X - 0.1);
+  const crest = incident.reduce((best, item) => surface.getY(item.vertex) > surface.getY(best.vertex) ? item : best);
+  const trough = incident.reduce((best, item) => surface.getY(item.vertex) < surface.getY(best.vertex) ? item : best);
+  const floorIncident = [];
+  for (let i = 0; i < floorPosition.count; i++) {
+    if (Math.abs(floorPosition.getZ(i) - farSide) >= 1e-6 || floorPosition.getX(i) >= BARRIER_X - 0.1) continue;
+    const x = floorPosition.getX(i) / WORLD_SCALE - MODEL.barrierX;
+    const z = floorPosition.getZ(i) / WORLD_SCALE;
+    floorIncident.push({ index: i, height: waveHeight(body.experiment, x, z, body.time) });
+  }
+  const floorCrest = floorIncident.reduce((best, item) => item.height > best.height ? item : best);
+  const floorTrough = floorIncident.reduce((best, item) => item.height < best.height ? item : best);
+  assert.ok(floor.getX(floorCrest.index) > floor.getX(floorTrough.index), 'a convex crest focuses light');
+  const contrastAt = depth => sides.getX(crest.side * layers + depth) / sides.getX(trough.side * layers + depth);
+  assert.ok(contrastAt(0) > 1, 'near-surface light follows the wave');
+  assert.ok(contrastAt(layers - 1) > 1, 'refracted light remains visible at the bottom');
 });
 
 test('dragging either slit handle changes the actual separation', () => {
