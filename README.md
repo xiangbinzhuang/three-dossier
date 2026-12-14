@@ -18,26 +18,38 @@ install step.
 | Engine | three.js r186 (MIT) |
 
 [Explore the interactive gallery](https://xiangbinzhuang.github.io/three-dossier/) ·
-[▶ Watch the 20-second demo](https://xiangbinzhuang.github.io/three-dossier/#film) ·
+[▶ Watch the 23-second demo](https://xiangbinzhuang.github.io/three-dossier/#film) ·
 [Download the silent MP4](media/three-dossier-demo.mp4)
 
-https://github.com/user-attachments/assets/5d6db569-ad46-4f05-99be-b7001af1a11d
+## Product design
 
 | Sample · assembled | Sample · exploded |
 |---|---|
 | [![Sample dossier in dark field](media/previews/sample.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) | [![Sample dossier, dark exploded view](media/previews/sample-exploded.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) |
 
+| AURA ONE headphones |
+|---|
+| [![AURA ONE headphones in dark field](media/previews/aura-one-scene.jpg)](https://xiangbinzhuang.github.io/three-dossier/aura-one/) |
+
+## Mathematics
+
 | Möbius band | Klein bottle | Boy's surface |
 |---|---|---|
 | [![Möbius band in dark field](media/previews/mobius-band.jpg)](https://xiangbinzhuang.github.io/three-dossier/mobius-band/) | [![Klein bottle in dark field](media/previews/klein-bottle.jpg)](https://xiangbinzhuang.github.io/three-dossier/klein/) | [![Boy's surface in dark field](media/previews/boy-surface.jpg)](https://xiangbinzhuang.github.io/three-dossier/boy-surface/) |
+
+| Torus knot |
+|---|
+| [![Torus knot in dark field](media/previews/torus-knot.jpg)](https://xiangbinzhuang.github.io/three-dossier/torus-knot/) |
+
+## Physics
 
 | Double pendulum | Refraction and total internal reflection | Newton's cradle |
 |---|---|---|
 | [![Double pendulum in dark field](media/previews/double-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/double-pendulum/) | [![Refraction experiment in dark field](media/previews/refraction.jpg)](https://xiangbinzhuang.github.io/three-dossier/refraction/) | [![Newton's cradle in dark field](media/previews/newton-cradle.jpg)](https://xiangbinzhuang.github.io/three-dossier/newton-cradle/) |
 
-| Foucault pendulum | Gyroscope | Torus knot |
+| Foucault pendulum | Gyroscope | |
 |---|---|---|
-| [![Foucault pendulum in dark field](media/previews/foucault-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/foucault-pendulum/) | [![Gyroscope in dark field](media/previews/gyroscope.jpg)](https://xiangbinzhuang.github.io/three-dossier/gyroscope/) | [![Torus knot in dark field](media/previews/torus-knot.jpg)](https://xiangbinzhuang.github.io/three-dossier/torus-knot/) |
+| [![Foucault pendulum in dark field](media/previews/foucault-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/foucault-pendulum/) | [![Gyroscope in dark field](media/previews/gyroscope.jpg)](https://xiangbinzhuang.github.io/three-dossier/gyroscope/) | |
 
 | Chladni plate | Magnetic field | Electric circuit |
 |---|---|---|
@@ -82,15 +94,13 @@ not been built yet is already usable.
 
 ### Publish the showcase
 
-The GitHub Pages workflow builds only the fourteen public exhibits and copies the
+The GitHub Pages workflow builds only the fifteen public exhibits and copies the
 selected preview images and video; it does not publish the repository or other
 product slots. Set **Settings → Pages → Build and deployment → Source** to
 **GitHub Actions**, then push to `main` to build and deploy the gallery.
 The gallery player uses `media/three-dossier-demo.mp4` from the same commit, so
-updating that file and pushing updates the gallery video. The current film shows
-the four original exhibits, not the later additions. The README's embedded
-player uses a separate GitHub attachment; updating it also requires uploading a
-new video and replacing its link.
+updating that file and pushing updates the gallery video. The README links to that
+player and the same MP4 rather than a separate, potentially outdated attachment.
 
 To build the same gallery locally, provide an empty output directory:
 
@@ -99,7 +109,7 @@ node site/build.mjs --out examples/showcase
 open examples/showcase/index.html
 ```
 
-The generated gallery opens directly from disk; its scene-only thumbnails link to all fourteen exhibits.
+The generated gallery opens directly from disk; its scene-only thumbnails link to all fifteen exhibits.
 Those thumbnails are separate from the README previews, under `media/previews/*-scene.jpg`.
 Scene covers use a 1200 × 600 dark, shaded frame with the turntable paused at zero
 rotation. Every cover uses the same camera direction and lens: yaw -0.65 rad,

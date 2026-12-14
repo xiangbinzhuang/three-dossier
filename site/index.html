@@ -101,6 +101,9 @@
     }
     .section-heading h2 { margin: 6px 0 0; font-size: clamp(30px, 4vw, 45px); letter-spacing: -.04em; font-weight: 600; }
     .section-heading p:last-child { margin: 0 0 5px; color: var(--muted); font-size: 13px; }
+    .category-nav { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 0 0 30px; color: var(--muted); font-size: 13px; }
+    .category-nav a:hover { color: #fff; }
+    .category-heading { margin: 36px 0 16px; font-size: 21px; font-weight: 600; letter-spacing: -.025em; }
     .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     .card {
       display: flex;
@@ -202,11 +205,11 @@
     <main>
       <section class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">Fourteen interactive studies</p>
+          <p class="eyebrow">Fifteen interactive studies</p>
           <h1>Take a <span>closer look.</span></h1>
           <p class="intro">From a mechanical assembly to mathematical surfaces and physical motion: explore objects and the ideas behind them.</p>
         </div>
-        <div class="hero-index" aria-hidden="true"><strong>14</strong><span>INTERACTIVE<br>EXHIBITS</span></div>
+        <div class="hero-index" aria-hidden="true"><strong>15</strong><span>INTERACTIVE<br>EXHIBITS</span></div>
       </section>
 
       <section id="exhibits" aria-labelledby="exhibits-title">
@@ -214,6 +217,12 @@
           <div><p class="eyebrow">The collection</p><h2 id="exhibits-title">Choose an exhibit.</h2></div>
           <p>Drag to orbit · interact to explore</p>
         </div>
+        <nav class="category-nav" aria-label="Exhibit categories">
+          <a href="#product-design">Product design · 2</a>
+          <a href="#mathematics">Mathematics · 4</a>
+          <a href="#physics">Physics · 9</a>
+        </nav>
+        <h2 class="category-heading" id="product-design">Product design</h2>
         <div class="cards">
           <a class="card" href="sample/index.html">
             <div class="card-image"><img src="media/previews/sample-scene.jpg" alt="" width="1200" height="600"></div>
@@ -222,6 +231,16 @@
               <p>Take apart a modular mechanism and see how its pieces fit together.</p>
             </div>
           </a>
+          <a class="card" href="aura-one/index.html">
+            <div class="card-image"><img src="media/previews/aura-one-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>AURA ONE headphones</h3><span class="card-category">Product</span></div>
+              <p>Explore an acoustic headset, from its floating headband to its layered earcups.</p>
+            </div>
+          </a>
+        </div>
+        <h2 class="category-heading" id="mathematics">Mathematics</h2>
+        <div class="cards">
           <a class="card" href="mobius-band/index.html">
             <div class="card-image"><img src="media/previews/mobius-band-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
             <div class="card-copy">
@@ -243,6 +262,16 @@
               <p>Discover an immersion of the real projective plane in three dimensions.</p>
             </div>
           </a>
+          <a class="card" href="torus-knot/index.html">
+            <div class="card-image"><img src="media/previews/torus-knot-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
+            <div class="card-copy">
+              <div class="card-heading"><h3>Torus knot</h3><span class="card-category">Topology</span></div>
+              <p>Follow a point along a metal knot and explore two winding directions on a torus.</p>
+            </div>
+          </a>
+        </div>
+        <h2 class="category-heading" id="physics">Physics</h2>
+        <div class="cards">
           <a class="card" href="double-pendulum/index.html">
             <div class="card-image"><img src="media/previews/double-pendulum-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
             <div class="card-copy">
@@ -285,13 +314,6 @@
               <p>Spin a flywheel on a single pivot and explore precession, nutation, and angular momentum.</p>
             </div>
           </a>
-          <a class="card" href="torus-knot/index.html">
-            <div class="card-image"><img src="media/previews/torus-knot-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
-            <div class="card-copy">
-              <div class="card-heading"><h3>Torus knot</h3><span class="card-category">Topology</span></div>
-              <p>Follow a point along a metal knot and explore two winding directions on a torus.</p>
-            </div>
-          </a>
           <a class="card" href="magnetic-field/index.html">
             <div class="card-image"><img src="media/previews/magnetic-field-scene.jpg" alt="" width="1200" height="600" loading="lazy"></div>
             <div class="card-copy">
@@ -320,7 +342,7 @@
         <div>
           <p class="eyebrow">The showcase</p>
           <h2 id="film-title">See it in motion.</h2>
-          <p>A twenty-second look at the four original exhibits, from an exploded assembly to mathematical surfaces.</p>
+          <p>A fast tour of product design, mathematics, and physics, including an interactive circuit and water waves.</p>
         </div>
         <figure class="film">
           <video controls playsinline preload="metadata" poster="media/previews/sample-exploded.jpg">
@@ -328,8 +350,8 @@
             Your browser cannot play this video. <a href="media/three-dossier-demo.mp4">Download the demo</a>.
           </video>
           <figcaption class="film-caption">
-            <span>FOUR ORIGINAL EXHIBITS</span>
-            <span>00:20 / SILENT</span>
+            <span>PRODUCT · MATHEMATICS · PHYSICS</span>
+            <span>00:23 / SILENT</span>
           </figcaption>
         </figure>
       </section>

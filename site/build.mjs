@@ -17,7 +17,7 @@ if ((await readdir(out)).length) {
   throw new Error(`Showcase output directory must be empty: ${out}`);
 }
 
-for (const product of ['sample', 'mobius-band', 'klein', 'boy-surface', 'double-pendulum', 'chladni', 'refraction', 'newton-cradle', 'foucault-pendulum', 'gyroscope', 'torus-knot', 'magnetic-field', 'electric-circuit', 'wave-interference']) {
+for (const product of ['sample', 'aura-one', 'mobius-band', 'klein', 'boy-surface', 'double-pendulum', 'chladni', 'refraction', 'newton-cradle', 'foucault-pendulum', 'gyroscope', 'torus-knot', 'magnetic-field', 'electric-circuit', 'wave-interference']) {
   execFileSync(process.execPath, [
     join(ROOT, 'tools/build.mjs'),
     '--product', product,
@@ -43,6 +43,7 @@ for (const asset of [
   'media/previews/electric-circuit.jpg',
   'media/previews/wave-interference.jpg',
   'media/previews/sample-scene.jpg',
+  'media/previews/aura-one-scene.jpg',
   'media/previews/mobius-band-scene.jpg',
   'media/previews/klein-bottle-scene.jpg',
   'media/previews/boy-surface-scene.jpg',

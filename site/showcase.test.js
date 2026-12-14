@@ -27,6 +27,7 @@ test('showcase builds only the public exhibits and linked media', async () => {
   try {
     await run(process.execPath, [SCRIPT, '--out', out], { cwd: ROOT });
     assert.deepEqual(await filesIn(out), [
+      'aura-one/index.html',
       'boy-surface/index.html',
       'chladni/index.html',
       'double-pendulum/index.html',
@@ -36,6 +37,7 @@ test('showcase builds only the public exhibits and linked media', async () => {
       'index.html',
       'klein/index.html',
       'magnetic-field/index.html',
+      'media/previews/aura-one-scene.jpg',
       'media/previews/boy-surface-scene.jpg',
       'media/previews/boy-surface.jpg',
       'media/previews/chladni-scene.jpg',
@@ -79,6 +81,7 @@ test('showcase builds only the public exhibits and linked media', async () => {
     const homeURL = pathToFileURL(homePath);
     for (const [product, title, preview, category] of [
       ['sample', 'SAMPLE · TECHNICAL DOSSIER', 'sample', 'Product'],
+      ['aura-one', 'AURA ONE · TECHNICAL DOSSIER', 'aura-one', 'Product'],
       ['mobius-band', 'MÖBIUS BAND · PARAMETRIC DOSSIER', 'mobius-band', 'Topology'],
       ['klein', 'KLEIN BOTTLE · FIGURE-8 IMMERSION', 'klein-bottle', 'Topology'],
       ['boy-surface', "BOY'S SURFACE · PARAMETRIC DOSSIER", 'boy-surface', 'Topology'],
@@ -102,9 +105,23 @@ test('showcase builds only the public exhibits and linked media', async () => {
       assert.ok(html.includes(`<title>${title}</title>`), `incorrect product at ${product}/`);
       assert.doesNotMatch(html, /\b(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
     }
-    assert.ok(home.includes('Fourteen interactive studies'));
-    assert.ok(home.includes('<strong>14</strong>'));
-    assert.equal([...home.matchAll(/<a class="card" href="/g)].length, 14);
+    assert.ok(home.includes('Fifteen interactive studies'));
+    assert.ok(home.includes('<strong>15</strong>'));
+    assert.equal([...home.matchAll(/<a class="card" href="/g)].length, 15);
+    const groups = [
+      ['product-design', ['sample', 'aura-one']],
+      ['mathematics', ['mobius-band', 'klein', 'boy-surface', 'torus-knot']],
+      ['physics', ['double-pendulum', 'chladni', 'refraction', 'newton-cradle',
+        'foucault-pendulum', 'gyroscope', 'magnetic-field', 'electric-circuit', 'wave-interference']],
+    ];
+    for (const [id, products] of groups) {
+      assert.ok(home.includes(`href="#${id}"`), `missing navigation for ${id}`);
+      const section = home.split(`id="${id}"`)[1].split('</div>\n        <h2 class="category-heading"')[0]
+        .split('</section>')[0];
+      const links = [...section.matchAll(/<a class="card" href="([^/]+)\/index\.html">/g)]
+        .map(match => match[1]);
+      assert.deepEqual(links, products, `incorrect exhibits in ${id}`);
+    }
     assert.ok(home.includes('src="media/three-dossier-demo.mp4"'));
   } finally {
     await rm(tmp, { recursive: true, force: true });

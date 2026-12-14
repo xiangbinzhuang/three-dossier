@@ -13,6 +13,7 @@
  */
 import './objrig.test.js';
 import './explode.test.js';
+import './aura-one.test.js';
 import './framing.test.js';
 import './look.test.js';
 import './make-slot.test.js';
