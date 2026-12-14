@@ -23,41 +23,47 @@ install step.
 
 ## Product design
 
-| Sample · assembled | Sample · exploded |
-|---|---|
-| [![Sample dossier in dark field](media/previews/sample.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) | [![Sample dossier, dark exploded view](media/previews/sample-exploded.jpg)](https://xiangbinzhuang.github.io/three-dossier/sample/) |
-
-| AURA ONE headphones |
-|---|
-| [![AURA ONE headphones in dark field](media/previews/aura-one-scene.jpg)](https://xiangbinzhuang.github.io/three-dossier/aura-one/) |
+<table>
+<tr>
+<td width="33.33%" align="center"><b>Sample · assembled</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/sample/"><img src="media/previews/sample.jpg" alt="Sample dossier in dark field" width="100%"></a></td>
+<td width="33.33%" align="center"><b>Sample · exploded</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/sample/"><img src="media/previews/sample-exploded.jpg" alt="Sample dossier, dark exploded view" width="100%"></a></td>
+<td width="33.33%" align="center"><b>AURA ONE headphones</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/aura-one/"><img src="media/previews/aura-one.jpg" alt="AURA ONE headphones in dark field" width="100%"></a></td>
+</tr>
+</table>
 
 ## Mathematics
 
-| Möbius band | Klein bottle | Boy's surface |
-|---|---|---|
-| [![Möbius band in dark field](media/previews/mobius-band.jpg)](https://xiangbinzhuang.github.io/three-dossier/mobius-band/) | [![Klein bottle in dark field](media/previews/klein-bottle.jpg)](https://xiangbinzhuang.github.io/three-dossier/klein/) | [![Boy's surface in dark field](media/previews/boy-surface.jpg)](https://xiangbinzhuang.github.io/three-dossier/boy-surface/) |
-
-| Torus knot |
-|---|
-| [![Torus knot in dark field](media/previews/torus-knot.jpg)](https://xiangbinzhuang.github.io/three-dossier/torus-knot/) |
+<table>
+<tr>
+<td width="33.33%" align="center"><b>Möbius band</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/mobius-band/"><img src="media/previews/mobius-band.jpg" alt="Möbius band in dark field" width="100%"></a></td>
+<td width="33.33%" align="center"><b>Klein bottle</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/klein/"><img src="media/previews/klein-bottle.jpg" alt="Klein bottle in dark field" width="100%"></a></td>
+<td width="33.33%" align="center"><b>Boy's surface</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/boy-surface/"><img src="media/previews/boy-surface.jpg" alt="Boy's surface in dark field" width="100%"></a></td>
+</tr>
+<tr>
+<td align="center"><b>Torus knot</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/torus-knot/"><img src="media/previews/torus-knot.jpg" alt="Torus knot in dark field" width="100%"></a></td>
+<td></td><td></td>
+</tr>
+</table>
 
 ## Physics
 
-| Double pendulum | Refraction and total internal reflection | Newton's cradle |
-|---|---|---|
-| [![Double pendulum in dark field](media/previews/double-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/double-pendulum/) | [![Refraction experiment in dark field](media/previews/refraction.jpg)](https://xiangbinzhuang.github.io/three-dossier/refraction/) | [![Newton's cradle in dark field](media/previews/newton-cradle.jpg)](https://xiangbinzhuang.github.io/three-dossier/newton-cradle/) |
-
-| Foucault pendulum | Gyroscope | |
-|---|---|---|
-| [![Foucault pendulum in dark field](media/previews/foucault-pendulum.jpg)](https://xiangbinzhuang.github.io/three-dossier/foucault-pendulum/) | [![Gyroscope in dark field](media/previews/gyroscope.jpg)](https://xiangbinzhuang.github.io/three-dossier/gyroscope/) | |
-
-| Chladni plate | Magnetic field | Electric circuit |
-|---|---|---|
-| [![Chladni plate in dark field](media/previews/chladni.jpg)](https://xiangbinzhuang.github.io/three-dossier/chladni/) | [![Magnetic field workbench in dark field](media/previews/magnetic-field.jpg)](https://xiangbinzhuang.github.io/three-dossier/magnetic-field/) | [![Electric circuit workbench in dark field](media/previews/electric-circuit.jpg)](https://xiangbinzhuang.github.io/three-dossier/electric-circuit/) |
-
-| Water-wave interference | | |
-|---|---|---|
-| [![Water-wave double-slit experiment in dark field](media/previews/wave-interference.jpg)](https://xiangbinzhuang.github.io/three-dossier/wave-interference/) | | |
+<table>
+<tr>
+<td width="33.33%" align="center"><b>Double pendulum</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/double-pendulum/"><img src="media/previews/double-pendulum.jpg" alt="Double pendulum in dark field" width="100%"></a></td>
+<td width="33.33%" align="center"><b>Refraction</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/refraction/"><img src="media/previews/refraction.jpg" alt="Refraction experiment in dark field" width="100%"></a></td>
+<td width="33.33%" align="center"><b>Newton's cradle</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/newton-cradle/"><img src="media/previews/newton-cradle.jpg" alt="Newton's cradle in dark field" width="100%"></a></td>
+</tr>
+<tr>
+<td align="center"><b>Foucault pendulum</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/foucault-pendulum/"><img src="media/previews/foucault-pendulum.jpg" alt="Foucault pendulum in dark field" width="100%"></a></td>
+<td align="center"><b>Gyroscope</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/gyroscope/"><img src="media/previews/gyroscope.jpg" alt="Gyroscope in dark field" width="100%"></a></td>
+<td align="center"><b>Chladni plate</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/chladni/"><img src="media/previews/chladni.jpg" alt="Chladni plate in dark field" width="100%"></a></td>
+</tr>
+<tr>
+<td align="center"><b>Magnetic field</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/magnetic-field/"><img src="media/previews/magnetic-field.jpg" alt="Magnetic field workbench in dark field" width="100%"></a></td>
+<td align="center"><b>Electric circuit</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/electric-circuit/"><img src="media/previews/electric-circuit.jpg" alt="Electric circuit workbench in dark field" width="100%"></a></td>
+<td align="center"><b>Water-wave interference</b><br><a href="https://xiangbinzhuang.github.io/three-dossier/wave-interference/"><img src="media/previews/wave-interference.jpg" alt="Water-wave double-slit experiment in dark field" width="100%"></a></td>
+</tr>
+</table>
 
 ## Run it in 30 seconds
 
